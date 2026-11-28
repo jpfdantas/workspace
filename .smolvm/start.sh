@@ -18,6 +18,6 @@ if [[ "${line}" == *running* ]]; then
   smolvm machine credentials refresh --name "${NAME}"
 else
   smolvm machine start --name "${NAME}"
-  "${DIR}/guest-creds.sh"
 fi
-exec smolvm machine exec -it --name "${NAME}" -- bash
+"${DIR}/guest-creds.sh"
+exec smolvm machine exec -it --name "${NAME}" -- env -u AGY_ACCESS_TOKEN bash

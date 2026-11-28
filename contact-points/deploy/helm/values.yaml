@@ -1,0 +1,33 @@
+replicaCount: 2
+
+image:
+  repository: localhost/contact-points
+  tag: native
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+
+management:
+  port: 9090
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+env:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/contact_points_db
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/portfolio
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+
+technicalConfig:
+  http:
+    connectTimeoutMs: 1000
+    readTimeoutMs: 2000
+  validation:
+    strictCepLookup: true

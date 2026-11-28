@@ -1,0 +1,75 @@
+package jpfdantas.contactpoints.config
+
+import jakarta.servlet.http.HttpServletResponse
+import jpfdantas.contactpoints.common.ErrorBody
+import jpfdantas.contactpoints.common.GoogleErrorResponse
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
+import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.web.SecurityFilterChain
+import tools.jackson.databind.ObjectMapper
+
+/**
+ * Zero-Trust OAuth2 Resource Server configuration enforcing `contacts:write` on `/v1/` endpoints
+ * and isolating administrative actuator endpoints behind `ops:write` when accessed on port 8080 (ADR-016, ADR-020).
+ */
+@Configuration
+@EnableWebSecurity
+class SecurityConfig(
+    private val objectMapper: ObjectMapper,
+) {
+    @Bean
+    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain =
+        http
+            .csrf { it.disable() }
+            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .authorizeHttpRequests { auth ->
+                auth
+                    .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus")
+                    .permitAll()
+                    .requestMatchers("/actuator/loggers/**", "/actuator/refresh/**", "/actuator/modulith/**")
+                    .hasAuthority("SCOPE_ops:write")
+                    .requestMatchers("/v1/**")
+                    .hasAuthority("SCOPE_contacts:write")
+                    .anyRequest()
+                    .authenticated()
+            }.oauth2ResourceServer { oauth2 ->
+                oauth2.jwt {}
+            }.exceptionHandling { exceptions ->
+                exceptions
+                    .authenticationEntryPoint { _, response, _ ->
+                        writeError(
+                            response = response,
+                            error =
+                                ErrorBody(
+                                    code = HttpStatus.UNAUTHORIZED.value(),
+                                    message = "Authentication required",
+                                    status = HttpStatus.UNAUTHORIZED.name,
+                                ),
+                        )
+                    }.accessDeniedHandler { _, response, _ ->
+                        writeError(
+                            response = response,
+                            error =
+                                ErrorBody(
+                                    code = HttpStatus.FORBIDDEN.value(),
+                                    message = "Insufficient permissions",
+                                    status = HttpStatus.FORBIDDEN.name,
+                                ),
+                        )
+                    }
+            }.build()
+
+    private fun writeError(
+        response: HttpServletResponse,
+        error: ErrorBody,
+    ) {
+        response.status = error.code
+        response.contentType = MediaType.APPLICATION_JSON_VALUE
+        response.writer.write(objectMapper.writeValueAsString(GoogleErrorResponse(error = error)))
+    }
+}

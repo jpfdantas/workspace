@@ -1,0 +1,118 @@
+{
+  "realm": "portfolio",
+  "enabled": true,
+  "displayName": "People & Contact Points Portfolio",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "clientScopes": [
+    {
+      "name": "people:write",
+      "description": "Permite criar, atualizar e anonimizar pessoas e consentimentos",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true"
+      }
+    },
+    {
+      "name": "contacts:write",
+      "description": "Permite criar, atualizar e anonimizar pontos de contato",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true"
+      }
+    },
+    {
+      "name": "ops:write",
+      "description": "Permite operacoes administrativas no Actuator (refresh e loggers)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "external-client",
+      "name": "External API Client (Bruno / Gatling)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "local-external-client-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "openid",
+        "profile",
+        "email",
+        "people:write"
+      ],
+      "optionalClientScopes": [
+        "ops:write"
+      ]
+    },
+    {
+      "clientId": "people-service",
+      "name": "People Service (RFC 8693 Token Exchange Client)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "local-people-service-secret",
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "standardFlowEnabled": false,
+      "attributes": {
+        "oauth2.token.exchange.grant.enabled": "true"
+      },
+      "defaultClientScopes": [
+        "openid",
+        "contacts:write"
+      ],
+      "protocolMappers": [
+        {
+          "name": "audience-contact-points",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "contact-points-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "contact-points-service",
+      "name": "Contact Points Resource Server",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "local-contact-points-secret",
+      "bearerOnly": true,
+      "standardFlowEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "titular-demo",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Titular",
+      "lastName": "Demo",
+      "email": "titular.demo@example.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local-demo-password",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+meta {
+  name: Create Address
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/v1/contact-points/addresses
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "personId": "{{personId}}",
+    "postalCode": "01310-100",
+    "street": "Avenida Paulista",
+    "number": "1000",
+    "neighborhood": "Bela Vista",
+    "city": "Sao Paulo",
+    "state": "SP"
+  }
+}
+
+tests {
+  test("should return 201 and normalized postalCode", function() {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.postalCode).to.equal("01310100");
+  });
+}

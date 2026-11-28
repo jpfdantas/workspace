@@ -24,7 +24,7 @@ Veja "Credenciais OAuth" abaixo. Para aplicar uma imagem nova: `delete.sh` e dep
 ## 3. Executar o `agy` headless
 ```bash
 smolvm machine exec --name agy -- \
-  agy -p "sua tarefa"
+  env -u AGY_ACCESS_TOKEN agy -p "sua tarefa"
 ```
 
 ## Credenciais OAuth (nada de segredo dentro da VM)

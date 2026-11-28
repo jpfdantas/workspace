@@ -1,0 +1,43 @@
+meta {
+  name: Register Person (Dynamic Journey + Contact Sync)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/v1/people
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "fullName": "Titular Demo Portfolio",
+    "cpf": "12345678901",
+    "birthDate": "1990-04-15",
+    "initialEmail": "titular.demo@example.invalid",
+    "initialPhoneE164": "+5511999991111",
+    "clientId": "external-client",
+    "journeyType": "ONBOARDING",
+    "channel": "API",
+    "consentPurpose": "PERSONAL_DATA_PROCESSING"
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.data && res.body.data.id) {
+    bru.setEnvVar("personId", res.body.data.id);
+  }
+}
+
+tests {
+  test("should create person with Google JSON Data envelope", function() {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().apiVersion).to.equal("1.0");
+    expect(res.getBody().data.status).to.equal("ACTIVE");
+  });
+}

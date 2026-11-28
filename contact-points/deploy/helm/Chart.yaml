@@ -1,0 +1,6 @@
+apiVersion: v2
+name: contact-points
+description: Bounded Context `contact-points` (Endereços/CEP, Telefones E.164 e E-mails RFC 5322)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

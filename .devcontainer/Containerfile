@@ -3,26 +3,85 @@ FROM docker.io/library/debian:trixie-slim
 ARG GID=1000
 ARG UID=1000
 ARG USERNAME=dev
+ARG GRADLE_VERSION=9.9.2
+ARG GRADLE_SHA256=971fcd7150ca4ba04852c0b2ca0d2d0ab9468e14b03473eab19528809914c76b
 ENV DEBIAN_FRONTEND=noninteractive
+
+# BellSoft Liberica Native Image Kit (Java 25 + native-image, glibc multi-arch)
+COPY --from=docker.io/bellsoft/liberica-native-image-kit-container:jdk-25-nik-25-glibc /usr/lib/jvm /opt/liberica-nik-dist
+RUN ln -s "$(find /opt/liberica-nik-dist -maxdepth 1 -mindepth 1 -type d | head -n 1)" /opt/liberica-nik
+
+ENV JAVA_HOME=/opt/liberica-nik
+ENV GRAALVM_HOME=/opt/liberica-nik
+ENV GRADLE_HOME=/opt/gradle-${GRADLE_VERSION}
+ENV PATH="${JAVA_HOME}/bin:${GRADLE_HOME}/bin:${PATH}"
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        aardvark-dns \
+        build-essential \
         ca-certificates \
         curl \
         fuse-overlayfs \
         git \
+        gnupg \
         iptables \
         jq \
         less \
         make \
         netavark \
+        nodejs \
+        npm \
         openssh-client \
+        passt \
         podman \
+        podman-compose \
+        podman-docker \
+        shellcheck \
         sudo \
         uidmap \
         unzip \
         xz-utils \
+        zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
+
+# Gradle nativo (sem Wrapper) validado por SHA-256
+RUN curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o /tmp/gradle.zip \
+    && echo "${GRADLE_SHA256} */tmp/gradle.zip" | sha256sum --check - \
+    && unzip -q /tmp/gradle.zip -d /opt \
+    && rm -f /tmp/gradle.zip \
+    && gradle --version
+
+# Bruno CLI (OpenCollection)
+RUN npm install -g @usebruno/cli \
+    && npm cache clean --force \
+    && bru --version
+
+# Trivy (Aqua Security APT repo) e Terraform (HashiCorp APT repo)
+RUN install -m 0755 -d /usr/share/keyrings \
+    && curl -fsSL https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor -o /usr/share/keyrings/trivy.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" > /etc/apt/sources.list.d/trivy.list \
+    && curl -fsSL https://apt.releases.hashicorp.com/gpg | gpg --dearmor -o /usr/share/keyrings/hashicorp.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp.gpg] https://apt.releases.hashicorp.com bookworm main" > /etc/apt/sources.list.d/hashicorp.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends trivy terraform \
+    && rm -rf /var/lib/apt/lists/*
+
+# kubectl, helm, kind e gitleaks (multi-arch)
+RUN ARCH="$(dpkg --print-architecture)" \
+    && GITLEAKS_ARCH="$(case "${ARCH}" in amd64) echo x64 ;; arm64) echo arm64 ;; *) echo "${ARCH}" ;; esac)" \
+    && KUBECTL_VERSION="$(curl -fsSL https://dl.k8s.io/release/stable.txt)" \
+    && curl -fsSL "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${ARCH}/kubectl" -o /usr/local/bin/kubectl \
+    && chmod 0755 /usr/local/bin/kubectl \
+    && curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash \
+    && KIND_VERSION="$(curl -fsSL https://api.github.com/repos/kubernetes-sigs/kind/releases/latest | jq -r '.tag_name')" \
+    && curl -fsSL "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-${ARCH}" -o /usr/local/bin/kind \
+    && chmod 0755 /usr/local/bin/kind \
+    && GITLEAKS_VERSION="$(curl -fsSL https://api.github.com/repos/gitleaks/gitleaks/releases/latest | jq -r '.tag_name | ltrimstr("v")')" \
+    && curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${GITLEAKS_ARCH}.tar.gz" -o /tmp/gitleaks.tar.gz \
+    && tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks \
+    && chmod 0755 /usr/local/bin/gitleaks \
+    && rm -f /tmp/gitleaks.tar.gz
 
 RUN groupadd --gid "${GID}" "${USERNAME}" \
     && useradd --uid "${UID}" --gid "${GID}" --create-home --shell /bin/bash "${USERNAME}" \

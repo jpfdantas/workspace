@@ -1,0 +1,6 @@
+apiVersion: v2
+name: people
+description: Bounded Context `people` (Titulares, Consentimentos, Jornadas OpenFeature e Anonimização LGPD)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

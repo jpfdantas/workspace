@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "people.fullname" . }}-technical
+  labels:
+    {{- include "people.labels" . | nindent 4 }}
+data:
+  people-technical.yaml: |
+    technical:
+      http:
+        connect-timeout-ms: {{ .Values.technicalConfig.http.connectTimeoutMs }}
+        read-timeout-ms: {{ .Values.technicalConfig.http.readTimeoutMs }}
+      circuit-breaker:
+        failure-rate-threshold: {{ .Values.technicalConfig.circuitBreaker.failureRateThreshold }}
+        wait-duration-in-open-state-ms: {{ .Values.technicalConfig.circuitBreaker.waitDurationInOpenStateMs }}
+        sliding-window-size: {{ .Values.technicalConfig.circuitBreaker.slidingWindowSize }}
+      rate-limit:
+        replenish-rate: {{ .Values.technicalConfig.rateLimit.replenishRate }}
+        burst-capacity: {{ .Values.technicalConfig.rateLimit.burstCapacity }}

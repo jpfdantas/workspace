@@ -1,0 +1,22 @@
+meta {
+  name: List Pseudonymized Audit Trail
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/v1/people/{{personId}}/audit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("should return 200 and paginated audit trail", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.items).to.be.an("array");
+  });
+}

@@ -1,0 +1,11 @@
+technical:
+  http:
+    connect-timeout-ms: 1000
+    read-timeout-ms: 2000
+  circuit-breaker:
+    failure-rate-threshold: 50
+    wait-duration-in-open-state-ms: 10000
+    sliding-window-size: 10
+  rate-limit:
+    replenish-rate: 20
+    burst-capacity: 40

@@ -1,0 +1,77 @@
+{
+  "title": "People & Contact Points — SRE & Resilience Overview",
+  "uid": "people-platform-sre",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP Request Rate (RED)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count[1m])) by (application, status)",
+          "legendFormat": "{{application}} {{status}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "P95 Latency (ms)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[1m])) by (le, application)) * 1000",
+          "legendFormat": "{{application}} p95"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Resilience4j Circuit Breaker State (0=CLOSED, 1=OPEN, 2=HALF_OPEN)",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "resilience4j_circuitbreaker_state{name=\"contact-points\"}",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Rate Limiter Rejections & Fail-Open Redis Failures",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 8 },
+      "targets": [
+        {
+          "expr": "rate(rate_limit_rejected_total[1m])",
+          "legendFormat": "HTTP 429 Rejected/s"
+        },
+        {
+          "expr": "rate(rate_limit_redis_failures_total[1m])",
+          "legendFormat": "Redis Fail-Open/s"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "RFC 8693 Token Exchange Cache (L1 / L2 / Miss)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(token_exchange_cache_hits_total[1m])) by (level)",
+          "legendFormat": "Hit {{level}}"
+        },
+        {
+          "expr": "rate(token_exchange_cache_misses_total[1m])",
+          "legendFormat": "Cache Miss"
+        }
+      ]
+    }
+  ]
+}

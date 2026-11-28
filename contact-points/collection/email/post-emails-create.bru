@@ -1,0 +1,28 @@
+meta {
+  name: Create Email (RFC 5322)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/v1/contact-points/emails
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "personId": "{{personId}}",
+    "emailAddress": "titular@example.invalid"
+  }
+}
+
+tests {
+  test("should return 201", function() {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

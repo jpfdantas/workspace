@@ -1,0 +1,73 @@
+SHELL := /usr/bin/env bash
+.DEFAULT_GOAL := help
+
+CONTAINER_CLI := $(shell command -v podman >/dev/null 2>&1 && echo podman || echo docker)
+COMPOSE_CMD := $(shell command -v podman-compose >/dev/null 2>&1 && echo podman-compose || echo "$(CONTAINER_CLI) compose")
+PODMAN_SOCK := $(or $(PODMAN_SOCK),/tmp/podman-$(shell id -u).sock)
+GRADLE := gradle
+
+.PHONY: help podman-socket build test lint format dev dev-down dev-images native-images test-api perf-test perf-ratelimit chaos-latency chaos-clean k8s-up
+
+help: ## Exibe os alvos disponíveis
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-18s\033[0m %s\n", $$1, $$2}'
+
+podman-socket: ## Garante socket Podman ativo para Testcontainers/Compose quando usando Podman
+	@if [ "$(CONTAINER_CLI)" = "podman" ]; then \
+		if ! curl --unix-socket "$(PODMAN_SOCK)" -fsS http://d/_ping >/dev/null 2>&1; then \
+			rm -f "$(PODMAN_SOCK)"; \
+			nohup podman system service --time=0 "unix://$(PODMAN_SOCK)" >/tmp/podman-service.log 2>&1 & \
+			for _ in $$(seq 1 30); do curl --unix-socket "$(PODMAN_SOCK)" -fsS http://d/_ping >/dev/null 2>&1 && break; sleep 0.25; done; \
+		fi; \
+	fi
+
+build: ## Compila todos os módulos Gradle
+	$(GRADLE) build -x test
+
+test: podman-socket ## Executa testes unitários, Modulith verify() e integração
+	@if [ "$(CONTAINER_CLI)" = "podman" ]; then \
+		DOCKER_HOST="unix://$(PODMAN_SOCK)" TESTCONTAINERS_RYUK_DISABLED=$${TESTCONTAINERS_RYUK_DISABLED:-true} $(GRADLE) test; \
+	else \
+		$(GRADLE) test; \
+	fi
+
+lint: ## Inner Loop: Ktlint, Detekt 2.0 e Dependency Analysis
+	$(GRADLE) ktlintCheck detekt buildHealth
+
+format: ## Auto-formata código Kotlin conforme .editorconfig
+	$(GRADLE) ktlintFormat
+
+dev: ## Sobe stack local (Postgres, Redis, Keycloak, Unleash e serviços)
+	$(COMPOSE_CMD) -f platform/compose.yml up -d
+
+dev-down: ## Derruba stack local mantendo dados ou limpando containers
+	$(COMPOSE_CMD) -f platform/compose.yml down
+
+dev-images: ## Gera imagens OCI em camadas rápidas (target dev)
+	$(COMPOSE_CMD) -f platform/compose.yml build
+
+native-images: ## Gera imagens nativas GraalVM sobre distroless (target native)
+	$(CONTAINER_CLI) build --target native -f people/Containerfile -t localhost/people:native .
+	$(CONTAINER_CLI) build --target native -f contact-points/Containerfile -t localhost/contact-points:native .
+
+test-api: ## Executa suíte Bruno / OpenCollection via CLI
+	bru run people/collection --env local
+	bru run contact-points/collection --env local
+
+perf-test: ## Executa testes de carga Gatling (Kotlin DSL)
+	$(GRADLE) :platform:performance:gatlingRun
+
+perf-ratelimit: ## Executa simulação de estresse do Rate Limiter
+	$(GRADLE) :platform:performance:gatlingRun --simulation jpfdantas.performance.RateLimitSimulation
+
+chaos-latency: ## Aplica experimento Chaos Mesh de latência em contact-points
+	kubectl apply -f platform/k8s/chaos/network-delay-contact-points.yaml
+
+chaos-clean: ## Remove experimentos Chaos Mesh do cluster
+	kubectl delete -f platform/k8s/chaos/ --ignore-not-found
+
+k8s-up: ## Cria cluster local kind (fase 3)
+	@if [ "$(CONTAINER_CLI)" = "podman" ]; then \
+		KIND_EXPERIMENTAL_PROVIDER=podman kind create cluster --name people-platform || true; \
+	else \
+		kind create cluster --name people-platform || true; \
+	fi

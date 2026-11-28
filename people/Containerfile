@@ -1,0 +1,56 @@
+# syntax=docker/dockerfile:1.7
+# Dual-target OCI Containerfile for `people` (ADR-009, ADR-013)
+# Build context: repository root (.)
+
+FROM docker.io/bellsoft/liberica-native-image-kit-container:jdk-25-nik-25-glibc AS builder
+
+ARG GRADLE_VERSION=9.9.2
+ARG GRADLE_SHA256=971fcd7150ca4ba04852c0b2ca0d2d0ab9468e14b03473eab19528809914c76b
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl unzip zlib1g-dev build-essential \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o /tmp/gradle.zip \
+    && echo "${GRADLE_SHA256} */tmp/gradle.zip" | sha256sum --check - \
+    && unzip -q /tmp/gradle.zip -d /opt \
+    && rm -f /tmp/gradle.zip
+
+ENV PATH="/opt/gradle-${GRADLE_VERSION}/bin:${PATH}"
+
+WORKDIR /workspace
+COPY settings.gradle.kts build.gradle.kts gradle.properties ./
+COPY gradle ./gradle
+COPY config ./config
+COPY people/build.gradle.kts ./people/build.gradle.kts
+COPY contact-points/build.gradle.kts ./contact-points/build.gradle.kts
+COPY platform/performance/build.gradle.kts ./platform/performance/build.gradle.kts
+COPY people/src ./people/src
+
+RUN gradle :people:bootJar --no-daemon
+
+FROM builder AS dev-layers
+WORKDIR /app
+RUN cp /workspace/people/build/libs/people-*.jar app.jar \
+    && java -Djarmode=tools -jar app.jar extract --layers --destination extracted \
+    && rm -f app.jar
+
+FROM docker.io/bellsoft/liberica-openjre-alpine:25 AS dev
+WORKDIR /app
+RUN addgroup -S app && adduser -S -G app app
+COPY --from=dev-layers --chown=app:app /app/extracted/dependencies/ ./
+COPY --from=dev-layers --chown=app:app /app/extracted/spring-boot-loader/ ./
+COPY --from=dev-layers --chown=app:app /app/extracted/snapshot-dependencies/ ./
+COPY --from=dev-layers --chown=app:app /app/extracted/application/ ./
+USER app
+EXPOSE 8080 9090
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+
+FROM builder AS native-builder
+RUN gradle :people:nativeCompile --no-daemon
+
+FROM gcr.io/distroless/cc-debian13:nonroot AS native
+WORKDIR /app
+COPY --from=native-builder --chown=65532:65532 /workspace/people/build/native/nativeCompile/people /app/people
+USER 65532:65532
+EXPOSE 8080 9090
+ENTRYPOINT ["/app/people"]

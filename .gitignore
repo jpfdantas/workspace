@@ -3,10 +3,12 @@ Smolfile.local
 .smolvm/*.local
 .smolvm/*.env
 
+# Agent brain state
+.brain/
+
 # Gradle / build
 .gradle/
 build/
-!gradle/wrapper/gradle-wrapper.jar
 
 # Estado local de VMs/microVMs/devpod
 .devpod/

@@ -1,0 +1,42 @@
+replicaCount: 2
+
+image:
+  repository: localhost/people
+  tag: native
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+
+management:
+  port: 9090
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+env:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/people_db
+  SPRING_DATA_REDIS_HOST: redis
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/portfolio
+  KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/portfolio/protocol/openid-connect/token
+  CONTACT_POINTS_BASE_URL: http://contact-points:8080
+  UNLEASH_API_URL: http://unleash:4242/api
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+
+technicalConfig:
+  http:
+    connectTimeoutMs: 1000
+    readTimeoutMs: 2000
+  circuitBreaker:
+    failureRateThreshold: 50
+    waitDurationInOpenStateMs: 10000
+    slidingWindowSize: 10
+  rateLimit:
+    replenishRate: 20
+    burstCapacity: 40

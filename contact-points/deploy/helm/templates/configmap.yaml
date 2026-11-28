@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "contact-points.fullname" . }}-technical
+  labels:
+    {{- include "contact-points.labels" . | nindent 4 }}
+data:
+  contact-points-technical.yaml: |
+    technical:
+      http:
+        connect-timeout-ms: {{ .Values.technicalConfig.http.connectTimeoutMs }}
+        read-timeout-ms: {{ .Values.technicalConfig.http.readTimeoutMs }}
+      validation:
+        strict-cep-lookup: {{ .Values.technicalConfig.validation.strictCepLookup }}

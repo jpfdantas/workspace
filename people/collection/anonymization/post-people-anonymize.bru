@@ -1,0 +1,22 @@
+meta {
+  name: Anonymize Person (LGPD Art. 18 + Contact Propagation)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/v1/people/{{personId}}/anonymize
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("should return 202 and anonymization status", function() {
+    expect(res.getStatus()).to.equal(202);
+    expect(res.getBody().apiVersion).to.equal("1.0");
+  });
+}

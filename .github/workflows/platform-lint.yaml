@@ -1,0 +1,28 @@
+name: platform-lint
+
+on:
+  push:
+    branches: [main]
+    paths: ["platform/**", "people/deploy/**", "contact-points/deploy/**"]
+  pull_request:
+    paths: ["platform/**", "people/deploy/**", "contact-points/deploy/**"]
+
+jobs:
+  lint-platform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Helm Lint
+        run: |
+          helm lint people/deploy/helm
+          helm lint contact-points/deploy/helm
+      - name: Terraform Format & Validate
+        run: |
+          terraform -chdir=platform/terraform/environments/localstack init -backend=false
+          terraform -chdir=platform/terraform/environments/localstack validate
+          terraform -chdir=platform/terraform/environments/aws init -backend=false
+          terraform -chdir=platform/terraform/environments/aws validate
+      - name: Compile Gatling Simulations
+        run: gradle :platform:performance:gatlingClasses

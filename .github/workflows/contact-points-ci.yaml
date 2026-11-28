@@ -1,0 +1,29 @@
+name: contact-points-ci
+
+on:
+  push:
+    branches: [main]
+    paths: ["contact-points/**", "gradle/**", "build.gradle.kts", "settings.gradle.kts"]
+  pull_request:
+    paths: ["contact-points/**", "gradle/**", "build.gradle.kts", "settings.gradle.kts"]
+
+jobs:
+  build-test-native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: "25"
+          distribution: "liberica"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.2"
+      - name: Lint & Dependency Analysis
+        run: gradle :contact-points:ktlintCheck :contact-points:detekt buildHealth
+      - name: Run Unit, Modulith & Integration Tests
+        run: gradle :contact-points:test
+      - name: GraalVM Native Smoke Compile
+        run: gradle :contact-points:nativeCompile
+      - name: Build OCI Native Image
+        run: docker build --target native -f contact-points/Containerfile -t localhost/contact-points:native .
