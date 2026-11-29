@@ -7,10 +7,10 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import jakarta.servlet.FilterChain
-import jpfdantas.people.anonymization.AnonymizationReconciliationService
-import jpfdantas.people.anonymization.AnonymizationRequestEntity
-import jpfdantas.people.anonymization.AnonymizationRequestRepository
 import jpfdantas.people.anonymization.PersonAnonymizedEvent
+import jpfdantas.people.anonymization.internal.AnonymizationReconciliationWorker
+import jpfdantas.people.anonymization.internal.AnonymizationRequestEntity
+import jpfdantas.people.anonymization.internal.AnonymizationRequestRepository
 import jpfdantas.people.client.ContactPointsClient
 import jpfdantas.people.common.BusinessRuleViolationException
 import jpfdantas.people.common.PiiMasker
@@ -19,14 +19,13 @@ import jpfdantas.people.config.ServiceAccountAuthContext
 import jpfdantas.people.config.TechnicalConfig
 import jpfdantas.people.config.TokenExchangeAccessTokenService
 import jpfdantas.people.config.TokenExchangeInput
-import jpfdantas.people.consent.ConsentRepository
 import jpfdantas.people.consent.ConsentService
 import jpfdantas.people.consent.GrantConsentInput
-import jpfdantas.people.consent.GrantConsentRequest
-import jpfdantas.people.journey.FullJourneyExecutionStrategy
+import jpfdantas.people.consent.internal.ConsentRepository
 import jpfdantas.people.journey.JourneyEvaluationInput
 import jpfdantas.people.journey.JourneyService
-import jpfdantas.people.journey.SimplifiedJourneyExecutionStrategy
+import jpfdantas.people.journey.internal.FullJourneyExecutionStrategy
+import jpfdantas.people.journey.internal.SimplifiedJourneyExecutionStrategy
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -222,7 +221,9 @@ class PeopleSecurityAndJourneyUnitTest {
             consentService.grantConsent(
                 GrantConsentInput(
                     personId = UUID.randomUUID(),
-                    request = GrantConsentRequest(purpose = "MARKETING", isMinor = true, guardianVerified = false),
+                    purpose = "MARKETING",
+                    isMinor = true,
+                    guardianVerified = false,
                     actorId = "actor-1",
                 ),
             )
@@ -268,7 +269,7 @@ class PeopleSecurityAndJourneyUnitTest {
         val publisher = mockk<ApplicationEventPublisher>(relaxed = true)
         val meterRegistry = SimpleMeterRegistry()
         val worker =
-            AnonymizationReconciliationService(
+            AnonymizationReconciliationWorker(
                 anonymizationRepository = repo,
                 contactPointsClient = client,
                 eventPublisher = publisher,

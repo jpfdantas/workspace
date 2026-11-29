@@ -4,7 +4,6 @@ import io.micrometer.core.instrument.MeterRegistry
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import jpfdantas.people.common.ErrorBody
 import jpfdantas.people.common.GoogleErrorResponse
 import org.slf4j.LoggerFactory
 import org.springframework.core.io.ClassPathResource
@@ -140,7 +139,7 @@ class DistributedRateLimiter(
         val body =
             GoogleErrorResponse(
                 error =
-                    ErrorBody(
+                    GoogleErrorResponse.ErrorBody(
                         code = status.value(),
                         message = "Rate limit exceeded. Retry after $retryAfterSeconds seconds.",
                         status = status.name,

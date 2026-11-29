@@ -1,11 +1,11 @@
 package jpfdantas.contactpoints
 
-import jpfdantas.contactpoints.address.AddressEntity
-import jpfdantas.contactpoints.address.AddressRepository
-import jpfdantas.contactpoints.email.EmailEntity
-import jpfdantas.contactpoints.email.EmailRepository
-import jpfdantas.contactpoints.phone.PhoneEntity
-import jpfdantas.contactpoints.phone.PhoneRepository
+import jpfdantas.contactpoints.address.internal.AddressEntity
+import jpfdantas.contactpoints.address.internal.AddressRepository
+import jpfdantas.contactpoints.email.internal.EmailEntity
+import jpfdantas.contactpoints.email.internal.EmailRepository
+import jpfdantas.contactpoints.phone.internal.PhoneEntity
+import jpfdantas.contactpoints.phone.internal.PhoneRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired

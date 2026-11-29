@@ -4,11 +4,6 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.stereotype.Component
 
-data class ActorIdentity(
-    val subject: String,
-    val actor: String?,
-)
-
 /**
  * Resolves the authenticated principal (`sub`) and optional acting party (`azp`) from Spring Security context.
  */

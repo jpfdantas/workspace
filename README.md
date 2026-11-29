@@ -87,7 +87,7 @@ bash -n .smolvm/*.sh && shellcheck .smolvm/*.sh
 
 ## Status Atual e Pendências
 
-A estrutura de código, migrações, reconciliação agendada de anonimizações (`AnonymizationReconciliationService`), manifests Kubernetes/Helm, observabilidade, Terraform, suítes Bruno, simulações Gatling e pipelines CI/CD descritos em [`PLAN.md`](PLAN.md) já está implementada, com `buildHealth`, `nativeCompile`, `helm lint`, `gitleaks`, `trivy`, testes unitários e `ModulithArchitectureTest` validados. Permanecem pendentes:
+A estrutura de código, migrações, reconciliação agendada de anonimizações (`AnonymizationReconciliationWorker`), manifests Kubernetes/Helm, observabilidade, Terraform, suítes Bruno, simulações Gatling e pipelines CI/CD descritos em [`PLAN.md`](PLAN.md) já está implementada, com `buildHealth`, `nativeCompile`, `helm lint`, `gitleaks`, `trivy`, testes unitários e `ModulithArchitectureTest` validados. Permanecem pendentes:
 
 - **Execução dos testes de integração (`Testcontainers` / `Toxiproxy`)**: [`PeopleIntegrationTest`](people/src/test/kotlin/jpfdantas/people/PeopleIntegrationTest.kt) e [`ContactPointsIntegrationTest`](contact-points/src/test/kotlin/jpfdantas/contactpoints/ContactPointsIntegrationTest.kt) estão implementados, mas ainda precisam ser executados via `make test` após recriar a VM com suporte completo a Podman rootless (`/dev/net/tun`).
 - **Validações E2E de runtime e plataforma (Fases 3, 4 e 5)**:

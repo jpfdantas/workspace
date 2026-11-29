@@ -1,7 +1,6 @@
 package jpfdantas.people.config
 
 import jakarta.servlet.http.HttpServletResponse
-import jpfdantas.people.common.ErrorBody
 import jpfdantas.people.common.GoogleErrorResponse
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -48,7 +47,7 @@ class SecurityConfig(
                         writeError(
                             response = response,
                             error =
-                                ErrorBody(
+                                GoogleErrorResponse.ErrorBody(
                                     code = HttpStatus.UNAUTHORIZED.value(),
                                     message = "Authentication required",
                                     status = HttpStatus.UNAUTHORIZED.name,
@@ -58,7 +57,7 @@ class SecurityConfig(
                         writeError(
                             response = response,
                             error =
-                                ErrorBody(
+                                GoogleErrorResponse.ErrorBody(
                                     code = HttpStatus.FORBIDDEN.value(),
                                     message = "Insufficient permissions",
                                     status = HttpStatus.FORBIDDEN.name,
@@ -69,7 +68,7 @@ class SecurityConfig(
 
     private fun writeError(
         response: HttpServletResponse,
-        error: ErrorBody,
+        error: GoogleErrorResponse.ErrorBody,
     ) {
         response.status = error.code
         response.contentType = MediaType.APPLICATION_JSON_VALUE

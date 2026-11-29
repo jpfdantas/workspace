@@ -24,11 +24,18 @@ class GlobalExceptionHandler {
         return buildResponse(
             status = ex.httpStatus,
             body =
-                ErrorBody(
+                GoogleErrorResponse.ErrorBody(
                     code = ex.httpStatus.value(),
                     message = ex.message,
                     status = ex.httpStatus.name,
-                    errors = listOf(FieldErrorDetail(DOMAIN, ex.reason, ex.message)),
+                    errors =
+                        listOf(
+                            GoogleErrorResponse.ErrorBody.FieldErrorDetail(
+                                domain = DOMAIN,
+                                reason = ex.reason,
+                                message = ex.message,
+                            ),
+                        ),
                 ),
         )
     }
@@ -37,7 +44,7 @@ class GlobalExceptionHandler {
     fun handleValidation(ex: MethodArgumentNotValidException): ResponseEntity<GoogleErrorResponse> {
         val details =
             ex.bindingResult.fieldErrors.map { fieldError ->
-                FieldErrorDetail(
+                GoogleErrorResponse.ErrorBody.FieldErrorDetail(
                     domain = DOMAIN,
                     reason = "invalid_${fieldError.field}",
                     message = fieldError.defaultMessage ?: "Invalid value",
@@ -46,7 +53,7 @@ class GlobalExceptionHandler {
         return buildResponse(
             status = HttpStatus.BAD_REQUEST,
             body =
-                ErrorBody(
+                GoogleErrorResponse.ErrorBody(
                     code = HttpStatus.BAD_REQUEST.value(),
                     message = "Request validation failed",
                     status = HttpStatus.BAD_REQUEST.name,
@@ -59,7 +66,7 @@ class GlobalExceptionHandler {
     fun handleConstraintViolation(ex: ConstraintViolationException): ResponseEntity<GoogleErrorResponse> {
         val details =
             ex.constraintViolations.map { violation ->
-                FieldErrorDetail(
+                GoogleErrorResponse.ErrorBody.FieldErrorDetail(
                     domain = DOMAIN,
                     reason = "constraint_violation",
                     message = violation.message,
@@ -68,7 +75,7 @@ class GlobalExceptionHandler {
         return buildResponse(
             status = HttpStatus.BAD_REQUEST,
             body =
-                ErrorBody(
+                GoogleErrorResponse.ErrorBody(
                     code = HttpStatus.BAD_REQUEST.value(),
                     message = "Constraint validation failed",
                     status = HttpStatus.BAD_REQUEST.name,
@@ -82,7 +89,7 @@ class GlobalExceptionHandler {
         buildResponse(
             status = HttpStatus.BAD_REQUEST,
             body =
-                ErrorBody(
+                GoogleErrorResponse.ErrorBody(
                     code = HttpStatus.BAD_REQUEST.value(),
                     message = "Malformed request payload",
                     status = HttpStatus.BAD_REQUEST.name,
@@ -94,7 +101,7 @@ class GlobalExceptionHandler {
         buildResponse(
             status = HttpStatus.UNAUTHORIZED,
             body =
-                ErrorBody(
+                GoogleErrorResponse.ErrorBody(
                     code = HttpStatus.UNAUTHORIZED.value(),
                     message = "Authentication required",
                     status = HttpStatus.UNAUTHORIZED.name,
@@ -106,7 +113,7 @@ class GlobalExceptionHandler {
         buildResponse(
             status = HttpStatus.FORBIDDEN,
             body =
-                ErrorBody(
+                GoogleErrorResponse.ErrorBody(
                     code = HttpStatus.FORBIDDEN.value(),
                     message = "Insufficient permissions",
                     status = HttpStatus.FORBIDDEN.name,
@@ -119,7 +126,7 @@ class GlobalExceptionHandler {
         return buildResponse(
             status = HttpStatus.INTERNAL_SERVER_ERROR,
             body =
-                ErrorBody(
+                GoogleErrorResponse.ErrorBody(
                     code = HttpStatus.INTERNAL_SERVER_ERROR.value(),
                     message = "Internal server error",
                     status = HttpStatus.INTERNAL_SERVER_ERROR.name,
@@ -129,7 +136,7 @@ class GlobalExceptionHandler {
 
     private fun buildResponse(
         status: HttpStatus,
-        body: ErrorBody,
+        body: GoogleErrorResponse.ErrorBody,
     ): ResponseEntity<GoogleErrorResponse> = ResponseEntity.status(status).body(GoogleErrorResponse(error = body))
 
     companion object {

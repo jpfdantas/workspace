@@ -1,11 +1,9 @@
 package jpfdantas.people.config
 
-import jpfdantas.people.common.ErrorBody
-import jpfdantas.people.common.FieldErrorDetail
 import jpfdantas.people.common.GoogleDataResponse
 import jpfdantas.people.common.GoogleErrorResponse
 import jpfdantas.people.common.GooglePageResponse
-import jpfdantas.people.common.PageData
+import jpfdantas.people.config.internal.CachedExchangedToken
 import org.springframework.aot.hint.MemberCategory
 import org.springframework.aot.hint.RuntimeHints
 import org.springframework.aot.hint.RuntimeHintsRegistrar
@@ -28,10 +26,10 @@ class RuntimeHintsConfig {
             listOf(
                 GoogleDataResponse::class.java,
                 GooglePageResponse::class.java,
-                PageData::class.java,
+                GooglePageResponse.PageData::class.java,
                 GoogleErrorResponse::class.java,
-                ErrorBody::class.java,
-                FieldErrorDetail::class.java,
+                GoogleErrorResponse.ErrorBody::class.java,
+                GoogleErrorResponse.ErrorBody.FieldErrorDetail::class.java,
                 CachedExchangedToken::class.java,
                 TechnicalConfig::class.java,
                 TechnicalConfig.HttpProperties::class.java,
@@ -41,23 +39,24 @@ class RuntimeHintsConfig {
                 hints.reflection().registerType(type, *MemberCategory.entries.toTypedArray())
             }
             listOf(
-                "jpfdantas.people.client.ContactEmailPayload",
-                "jpfdantas.people.client.ContactPhonePayload",
-                "jpfdantas.people.client.ContactPointCreatedPayload",
-                "jpfdantas.people.client.ContactAnonymizationPayload",
-                "jpfdantas.people.journey.JourneyExecutionPlan",
+                "jpfdantas.people.client.internal.ContactEmailPayload",
+                "jpfdantas.people.client.internal.ContactPhonePayload",
+                "jpfdantas.people.client.internal.ContactPointCreatedPayload",
+                "jpfdantas.people.client.internal.ContactAnonymizationPayload",
+                "jpfdantas.people.journey.JourneyDecisionOutput",
+                "jpfdantas.people.journey.JourneyDecisionOutput\$ExecutionPlan",
                 "jpfdantas.people.journey.JourneyTelemetryEvent",
                 "jpfdantas.people.journey.JourneyService\$JourneyFlagPayload",
-                "jpfdantas.people.registration.CreatePersonRequest",
-                "jpfdantas.people.registration.PersonResponse",
+                "jpfdantas.people.registration.internal.CreatePersonRequest",
+                "jpfdantas.people.registration.internal.PersonResponse",
                 "jpfdantas.people.registration.PersonCreatedEvent",
-                "jpfdantas.people.consent.GrantConsentRequest",
-                "jpfdantas.people.consent.ConsentResponse",
+                "jpfdantas.people.consent.internal.GrantConsentRequest",
+                "jpfdantas.people.consent.internal.ConsentResponse",
                 "jpfdantas.people.consent.ConsentGrantedEvent",
                 "jpfdantas.people.consent.ConsentRevokedEvent",
-                "jpfdantas.people.anonymization.AnonymizationResponse",
+                "jpfdantas.people.anonymization.internal.AnonymizationResponse",
                 "jpfdantas.people.anonymization.PersonAnonymizedEvent",
-                "jpfdantas.people.audit.AuditTrailResponse",
+                "jpfdantas.people.audit.internal.AuditTrailResponse",
             ).forEach { typeName ->
                 hints.reflection().registerType(
                     TypeReference.of(typeName),

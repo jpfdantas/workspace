@@ -2,21 +2,20 @@ package jpfdantas.contactpoints
 
 import io.mockk.every
 import io.mockk.mockk
-import jpfdantas.contactpoints.address.AddressRepository
 import jpfdantas.contactpoints.address.AddressService
 import jpfdantas.contactpoints.address.CreateAddressInput
-import jpfdantas.contactpoints.address.CreateAddressRequest
+import jpfdantas.contactpoints.address.internal.AddressRepository
 import jpfdantas.contactpoints.common.ActorIdentity
-import jpfdantas.contactpoints.common.AnonymizeContactsCommand
+import jpfdantas.contactpoints.common.AnonymizeContactsInput
 import jpfdantas.contactpoints.common.BusinessRuleViolationException
 import jpfdantas.contactpoints.common.PiiMasker
 import jpfdantas.contactpoints.config.TechnicalConfig
-import jpfdantas.contactpoints.email.EmailEntity
-import jpfdantas.contactpoints.email.EmailRepository
 import jpfdantas.contactpoints.email.EmailService
-import jpfdantas.contactpoints.phone.PhoneEntity
-import jpfdantas.contactpoints.phone.PhoneRepository
+import jpfdantas.contactpoints.email.internal.EmailEntity
+import jpfdantas.contactpoints.email.internal.EmailRepository
 import jpfdantas.contactpoints.phone.PhoneService
+import jpfdantas.contactpoints.phone.internal.PhoneEntity
+import jpfdantas.contactpoints.phone.internal.PhoneRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -44,16 +43,13 @@ class ContactPointsUnitTest {
         val created =
             service.createAddress(
                 CreateAddressInput(
-                    request =
-                        CreateAddressRequest(
-                            personId = UUID.randomUUID(),
-                            postalCode = "01310-100",
-                            street = "Avenida Paulista",
-                            number = "1000",
-                            neighborhood = "Bela Vista",
-                            city = "Sao Paulo",
-                            state = "sp",
-                        ),
+                    personId = UUID.randomUUID(),
+                    postalCode = "01310-100",
+                    street = "Avenida Paulista",
+                    number = "1000",
+                    neighborhood = "Bela Vista",
+                    city = "Sao Paulo",
+                    state = "sp",
                     identity = identity,
                 ),
             )
@@ -63,16 +59,13 @@ class ContactPointsUnitTest {
         assertThrows(BusinessRuleViolationException::class.java) {
             service.createAddress(
                 CreateAddressInput(
-                    request =
-                        CreateAddressRequest(
-                            personId = UUID.randomUUID(),
-                            postalCode = "01310100",
-                            street = "Rua A",
-                            number = "10",
-                            neighborhood = "Centro",
-                            city = "Cidade",
-                            state = "XX",
-                        ),
+                    personId = UUID.randomUUID(),
+                    postalCode = "01310100",
+                    street = "Rua A",
+                    number = "10",
+                    neighborhood = "Centro",
+                    city = "Cidade",
+                    state = "XX",
                     identity = identity,
                 ),
             )
@@ -95,7 +88,7 @@ class ContactPointsUnitTest {
             )
         every { phoneRepo.findAllByPersonId(personId) } returns listOf(phoneEntity)
         every { phoneRepo.saveAll(any<List<PhoneEntity>>()) } answers { firstArg() }
-        val phoneCount = PhoneService(phoneRepo).anonymizeByPersonId(AnonymizeContactsCommand(personId, identity))
+        val phoneCount = PhoneService(phoneRepo).anonymizeByPersonId(AnonymizeContactsInput(personId, identity))
         assertEquals(1, phoneCount)
         assertEquals(PhoneEntity.STATUS_ANONYMIZED, phoneEntity.status)
         assertEquals("+0000000000", phoneEntity.e164Number)
@@ -111,7 +104,7 @@ class ContactPointsUnitTest {
             )
         every { emailRepo.findAllByPersonId(personId) } returns listOf(emailEntity)
         every { emailRepo.saveAll(any<List<EmailEntity>>()) } answers { firstArg() }
-        val emailCount = EmailService(emailRepo).anonymizeByPersonId(AnonymizeContactsCommand(personId, identity))
+        val emailCount = EmailService(emailRepo).anonymizeByPersonId(AnonymizeContactsInput(personId, identity))
         assertEquals(1, emailCount)
         assertEquals(EmailEntity.STATUS_ANONYMIZED, emailEntity.status)
         assertEquals("people-service", emailEntity.actorId)

@@ -4,11 +4,11 @@ import eu.rekawek.toxiproxy.ToxiproxyClient
 import eu.rekawek.toxiproxy.model.ToxicDirection
 import io.github.resilience4j.circuitbreaker.CircuitBreaker
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry
-import jpfdantas.people.anonymization.AnonymizationReconciliationService
-import jpfdantas.people.anonymization.AnonymizationRequestEntity
-import jpfdantas.people.anonymization.AnonymizationRequestRepository
-import jpfdantas.people.audit.AuditTrailRepository
-import jpfdantas.people.audit.JourneyTelemetryEventRepository
+import jpfdantas.people.anonymization.AnonymizationService
+import jpfdantas.people.anonymization.internal.AnonymizationRequestEntity
+import jpfdantas.people.anonymization.internal.AnonymizationRequestRepository
+import jpfdantas.people.audit.internal.AuditTrailRepository
+import jpfdantas.people.audit.internal.JourneyTelemetryEventRepository
 import jpfdantas.people.config.DistributedRateLimiter
 import jpfdantas.people.config.TechnicalConfig
 import jpfdantas.people.config.TechnicalResilienceConfiguration
@@ -99,7 +99,7 @@ class PeopleIntegrationTest {
     private lateinit var anonymizationRepository: AnonymizationRequestRepository
 
     @Autowired
-    private lateinit var anonymizationReconciliationService: AnonymizationReconciliationService
+    private lateinit var anonymizationService: AnonymizationService
 
     @Autowired
     private lateinit var circuitBreakerRegistry: CircuitBreakerRegistry
@@ -212,7 +212,7 @@ class PeopleIntegrationTest {
         assertEquals(CircuitBreaker.State.CLOSED, cbAfter.state)
         assertFalse(anonymizationRepository.findAll().none { it.personId == personId && it.contactPointsPropagated })
 
-        val reconciled = anonymizationReconciliationService.reconcilePendingPropagations()
+        val reconciled = anonymizationService.reconcilePendingPropagations()
         assertEquals(2, reconciled)
         assertTrue(
             anonymizationRepository

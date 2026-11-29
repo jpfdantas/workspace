@@ -13,7 +13,7 @@ Este arquivo é o contrato técnico **inegociável** para humanos e agentes de I
   - Módulos Spring Modulith:
     - `people`: `common`, `config`, `client`, `journey`, `registration`, `consent`, `anonymization`, `audit`.
     - `contact-points`: `common`, `config`, `address`, `phone`, `email`.
-  - Use subpacote `internal` apenas para ocultar detalhes internos de um módulo Modulith.
+  - Use subpacote `internal` para ocultar todos os detalhes internos de cada módulo Modulith (`@Entity`, `*Repository`, `@RestController`, `*Request`, `*Response`, estratégias/workers internos); mantenha na raiz de cada módulo de domínio apenas o `*Service` (ou cliente de fachada), seus `*Input`/`*Output` e eventos de domínio (`*Event`).
   - Todo módulo de domínio deve passar em `ApplicationModules.of(...).verify()`.
 
 ---
@@ -37,6 +37,8 @@ Este arquivo é o contrato técnico **inegociável** para humanos e agentes de I
 
 ## 3. Convenções de Código Kotlin (ADR-010, ADR-011, ADR-021)
 
+- **Um tipo de topo por arquivo**: Adote o padrão estilo Java de uma única classe, `object` ou `interface` de topo por arquivo `.kt`.
+- **Aninhamento em payloads complexos**: Classes dependentes usadas como subestruturas de payloads (`*Input`, `*Output`, `*Request`, `*Response`) devem ser aninhadas dentro de suas respectivas classes externas (ex.: `GoogleErrorResponse.ErrorBody.FieldErrorDetail`).
 - **Sufixos Canônicos**: `*Controller`, `*Service`, `*Client`, `*Listener`, `*Repository`.
 - **DTOs**: `*Request` / `*Response` nas bordas HTTP; `*Input` / `*Output` em serviços internos.
 - **Proibição de `*Impl`**: Não crie interfaces de implementação única nem classes `*Impl`. Use classes concretas diretas; reserve interfaces apenas para polimorfismo real (ex.: `JourneyExecutionStrategy`) ou `@HttpExchange` / Spring Data repositories.
