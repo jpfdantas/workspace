@@ -1,0 +1,44 @@
+info:
+  name: Obtain OAuth2 Token (Keycloak)
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{keycloakTokenUrl}}"
+  body:
+    type: form-urlencoded
+    data:
+      - name: grant_type
+        value: password
+      - name: client_id
+        value: "{{clientId}}"
+      - name: client_secret
+        value: "{{clientSecret}}"
+      - name: username
+        value: "{{username}}"
+      - name: password
+        value: "{{password}}"
+      - name: scope
+        value: openid people:write
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 200 && res.body && res.body.access_token) {
+          bru.setEnvVar("accessToken", res.body.access_token);
+        }
+    - type: tests
+      code: |-
+        test("should return 200 and access_token", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().access_token).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

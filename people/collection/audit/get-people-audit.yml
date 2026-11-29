@@ -1,0 +1,27 @@
+info:
+  name: List Pseudonymized Audit Trail
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/v1/people/{{personId}}/audit"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("should return 200 and paginated audit trail", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().data.items).to.be.an("array");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

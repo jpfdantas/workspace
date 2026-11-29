@@ -1,0 +1,27 @@
+info:
+  name: Lookup CEP Address
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/v1/contact-points/addresses/cep/01310100"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("should return 200 and Sao Paulo CEP metadata", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().data.state).to.equal("SP");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -88,5 +88,5 @@ Este arquivo é o contrato técnico **inegociável** para humanos e agentes de I
   - `make format` (`gradle -p <projeto> ktlintFormat`)
   - `make test` (`gradle -p people test && gradle -p contact-points test`)
   - `make dev-images` / `make native-images`
-  - `make test-api` (`bru run`)
+  - `make test-api` (`bru run <colecao> -r --env local`)
   - `make perf-test` (`gradle -p platform/performance gatlingRun`)

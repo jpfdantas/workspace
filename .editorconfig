@@ -13,7 +13,7 @@ indent_size = 4
 max_line_length = 120
 ktlint_code_style = ktlint_official
 
-[*.{yaml,yml,json,toml,bru,sql,md}]
+[*.{yaml,yml,json,toml,sql,md}]
 indent_size = 2
 
 [Makefile]

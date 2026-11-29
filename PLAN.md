@@ -124,9 +124,9 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
 - **Status**: Aprovado
 - **Decisão**: Adotar o **Bruno API Client** e a especificação aberta **OpenCollection**, co-localizada sob `collection/` em cada componente:
   1. **Estrutura Espelhada por Contexto**: pastas refletindo os módulos de negócio.
-  2. **Convenção Padronizada**: `<metodo>-<recurso>-<descricao-caso>.bru`.
-  3. **Ambientes Declarativos**: `environments/local.bru` (incluindo obtenção automatizada de token OAuth2 contra o Keycloak local).
-  4. **Execução Automatizada via CLI**: `bru run` integrado no `Makefile` e CI.
+  2. **Convenção Padronizada (OpenCollection YAML)**: `<metodo>-<recurso>-<descricao-caso>.yml` (com `opencollection.yml` na raiz da coleção e `folder.yml` ordenando pastas).
+  3. **Ambientes Declarativos**: `environments/local.yml` (incluindo obtenção automatizada de token OAuth2 contra o Keycloak local).
+  4. **Execução Automatizada via CLI**: `bru run <colecao> -r --env local` integrado no `Makefile` e CI.
 
 ---
 
@@ -444,7 +444,7 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
 - **Teste de Caos Automatizado com Toxiproxy**: injeção de 2000ms de latência entre `people` e `contact-points` comprovando abertura do Circuit Breaker, execução do fallback e recuperação automática.
 - **Validação AOT / Native (`nativeCompile`)**: Verificação de geração e startup do binário nativo com `RuntimeHintsRegistrar` ativo.
 - `make dev-images`: Verificação do build em camadas (`jarmode=tools`) em ~2s para ambos os serviços.
-- Execução automatizada da suíte Bruno via CLI: `bru run people/collection --env local` e `bru run contact-points/collection --env local`.
+- Execução automatizada da suíte OpenCollection via Bruno CLI: `bru run people/collection -r --env local` e `bru run contact-points/collection -r --env local`.
 - Execução da suíte de performance: `gradle -p platform/performance gatlingRun` (`make perf-test`), validando assertions de p95 < 100ms e 0% de falhas inesperadas.
 
 ### Validação Manual

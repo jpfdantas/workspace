@@ -1,0 +1,20 @@
+name: local
+variables:
+  - name: baseUrl
+    value: http://localhost:8080
+  - name: keycloakTokenUrl
+    value: http://localhost:8090/realms/portfolio/protocol/openid-connect/token
+  - name: clientId
+    value: external-client
+  - name: clientSecret
+    value: local-external-client-secret
+  - name: username
+    value: titular-demo
+  - name: password
+    value: local-demo-password
+  - name: accessToken
+    value: ""
+  - name: personId
+    value: ""
+  - name: consentId
+    value: ""

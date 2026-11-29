@@ -1,0 +1,27 @@
+info:
+  name: Anonymize Person Contacts
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/v1/contact-points/people/{{personId}}"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("should return 200 and anonymizedCount", function() {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().data.anonymizedCount).to.be.greaterThan(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

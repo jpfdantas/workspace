@@ -1,0 +1,34 @@
+info:
+  name: Create Phone (E.164)
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/v1/contact-points/phones"
+  body:
+    type: json
+    data: |-
+      {
+        "personId": "{{personId}}",
+        "e164Number": "+5511999998888",
+        "channel": "SMS"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("should return 201", function() {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

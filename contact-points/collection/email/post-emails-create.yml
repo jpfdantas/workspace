@@ -1,0 +1,33 @@
+info:
+  name: Create Email (RFC 5322)
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/v1/contact-points/emails"
+  body:
+    type: json
+    data: |-
+      {
+        "personId": "{{personId}}",
+        "emailAddress": "titular@example.invalid"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("should return 201", function() {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

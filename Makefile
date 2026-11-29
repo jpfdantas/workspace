@@ -58,8 +58,8 @@ native-images: ## Gera imagens nativas GraalVM sobre distroless (target native)
 	$(CONTAINER_CLI) build --target native -f contact-points/Containerfile -t localhost/contact-points:native contact-points
 
 test-api: ## Executa suíte Bruno / OpenCollection via CLI
-	bru run people/collection --env local
-	bru run contact-points/collection --env local
+	bru run people/collection -r --env local
+	bru run contact-points/collection -r --env local
 
 perf-test: ## Executa testes de carga Gatling (Kotlin DSL)
 	$(GRADLE) -p platform/performance gatlingRun
