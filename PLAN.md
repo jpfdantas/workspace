@@ -33,7 +33,7 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
 
 ### ADR-003: Arquitetura Vertical e Orientada a Contexto (Context-First & Co-location)
 - **Status**: Aprovado
-- **Decisão**: Co-localizar sob a raiz de cada componente (`people/` e `contact-points/`) todo o seu ecossistema: código Kotlin, migrações Flyway, `Containerfile`, Helm charts, documentação do domínio e a coleção de testes de API (Bruno/OpenCollection). A infraestrutura agnóstica compartilhada é isolada em **`platform/`** (Platform Engineering), unificada por um build Gradle multi-projeto na raiz (`settings.gradle.kts`).
+- **Decisão**: Co-localizar sob a raiz de cada componente (`people/`, `contact-points/` e `platform/performance/`) todo o seu ecossistema, incluindo sua própria raiz Gradle isolada (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `config/detekt/detekt.yml`), código Kotlin, migrações Flyway, `Containerfile`, Helm charts, documentação do domínio e a coleção de testes de API (Bruno/OpenCollection). A infraestrutura agnóstica compartilhada é isolada em **`platform/`** (Platform Engineering), sem build Gradle unificado na raiz do repositório.
 - **Justificativa**: Alta coesão, zero dispersão geográfica do domínio e densidade máxima da janela de contexto para agentes de IA e desenvolvedores.
 
 ---
@@ -46,7 +46,7 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
      - **`org.springframework.cloud:spring-cloud-dependencies:2025.1.2+`** (release train Oakwood compatível com Spring Boot 4.1.x)
      - **`org.springframework.modulith:spring-modulith-bom:2.1.2`**
   2. Nenhuma biblioteca gerenciada por esses BOMs declarará versão explícita nos `build.gradle.kts`.
-  3. Dependências e plugins fora dos BOMs Spring (OpenFeature, Unleash Java Client, MockK, Toxiproxy, Detekt, Ktlint, Dependency Analysis, Gatling) são centralizados em **`gradle/libs.versions.toml`** (Gradle Version Catalog).
+  3. Dependências e plugins fora dos BOMs Spring (OpenFeature, Unleash Java Client, MockK, Toxiproxy, Detekt, Ktlint, Dependency Analysis, Gatling) são centralizados no **`gradle/libs.versions.toml`** (Gradle Version Catalog) próprio de cada projeto isolado.
 - **Justificativa**: Compatibilidade determinística validada pelo ecossistema Spring e governança centralizada para bibliotecas externas.
 
 ---
@@ -134,7 +134,7 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
 - **Status**: Aprovado
 - **Decisão**:
   1. **Agnosticismo OCI e Compatibilidade Podman/Docker**: Adotar exclusivamente `Containerfile` e `compose.yml`, com `Makefile` parametrizado para operar nativamente com **Podman (`podman` / `podman compose`)** ou Docker e **Gradle nativo (`gradle`, sem Wrapper)** pré-instalado no Dev Container / `smolvm`.
-  2. **Contexto de Build na Raiz do Monorepo**: Os `Containerfile`s de `people/` e `contact-points/` recebem a **raiz do repositório (`.`) como build context** para acessar `settings.gradle.kts` e `gradle/libs.versions.toml`.
+  2. **Contexto de Build na Raiz do Projeto**: Os `Containerfile`s de `people/` e `contact-points/` recebem a **raiz do respectivo projeto (`people/` ou `contact-points/`) como build context** para acessar apenas seus próprios `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties` e `gradle/libs.versions.toml`.
   3. **Estratégia Dual-Target no `Containerfile`**:
      - **Alvo `dev` (Inner Loop - Layered JVM em ~2 segundos de rebuild)**: Extração de camadas com Spring Boot 4 (`java -Djarmode=tools -jar app.jar extract --layers --destination extracted`), mantendo `dependencies/` cacheadas e invalidando apenas `application/` (~1MB) ao alterar código Kotlin.
      - **Alvo `native` (Outer Loop / Produção em Kubernetes)**: Compilação GraalVM AOT gerando executável estrito sobre `gcr.io/distroless/cc-debian13:nonroot`.
@@ -261,8 +261,8 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
   2. **Inner Loop: Qualidade de Código e Arquitetura no Gradle**:
      - **Ktlint (`org.jlleitschuh.gradle.ktlint`)**: Formatação e lint alinhados ao `.editorconfig` e *Kotlin Coding Conventions* (`ktlintCheck` e `ktlintFormat`).
      - **Detekt 2.0 (`dev.detekt`)**: Análise estática profunda de AST e complexidade via `config/detekt/detekt.yml`, utilizando o schema atualizado do Detekt 2.0 para `LongParameterList` (`allowedFunctionParameters: 2`, `ignoreDataClasses: true`, `allowedConstructorParameters` adequado para DI/JPA). Exporta relatórios HTML e SARIF.
-     - **Dependency Analysis Plugin (`com.autonomousapps.dependency-analysis`)**: Higiene estrita do grafo de dependências em todo o build multi-projeto (`buildHealth`), minimizando o classpath para GraalVM AOT (ADR-009).
-     - **Comandos no Makefile**: `make lint` (`gradle ktlintCheck detekt buildHealth`) e `make format` (`gradle ktlintFormat`).
+     - **Dependency Analysis Plugin (`com.autonomousapps.dependency-analysis`)**: Higiene estrita do grafo de dependências em cada projeto Gradle (`buildHealth`), minimizando o classpath para GraalVM AOT (ADR-009).
+     - **Comandos no Makefile**: `make lint` (`gradle -p <projeto> ktlintCheck detekt buildHealth`) e `make format` (`gradle -p <projeto> ktlintFormat`).
   3. **Outer Loop: DevSecOps & Portões de Segurança na Esteira (CI/CD)**:
      - **Gitleaks (`gitleaks/gitleaks-action`)**: Varredura de segredos em commits e PRs.
      - **Trivy (`aquasecurity/trivy-action` da CNCF)**: Scanner unificado (SCA Gradle, imagens OCI `distroless`, IaC K8s/Helm/Terraform).
@@ -279,17 +279,14 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
 ├── README.md                         # Vitrine de apresentação, arquitetura e quickstart
 ├── Makefile                          # Comandos unificados de DX (Gradle nativo + Podman/Docker)
 ├── .editorconfig                     # Padronização de formatação (lido nativamente pelo Ktlint)
-├── settings.gradle.kts               # Build multi-projeto Gradle (:people, :contact-points, :platform:performance)
-├── build.gradle.kts                  # Configuração compartilhada de plugins e Dependency Analysis (buildHealth)
-├── gradle/
-│   └── libs.versions.toml            # Version Catalog para dependências e plugins fora dos BOMs Spring
-├── config/
-│   └── detekt/
-│       └── detekt.yml                # Regras Detekt 2.0 (allowedFunctionParameters: 2, SARIF)
 │
-├── people/                           # Bounded Context 1: Pessoas, Titulares & LGPD (porta interna 8080)
-│   ├── build.gradle.kts              # Amarrado aos BOMs (Boot 4, Cloud 2025.1, Modulith 2.1) + libs.versions.toml
-│   ├── Containerfile                 # Multi-target OCI (build context na raiz): dev (Layered JVM) e native (GraalVM)
+├── people/                           # Bounded Context 1: Pessoas, Titulares & LGPD (porta interna 8080, raiz Gradle própria)
+│   ├── settings.gradle.kts           # Raiz Gradle isolada de people
+│   ├── gradle.properties
+│   ├── gradle/libs.versions.toml     # Version Catalog específico de people
+│   ├── config/detekt/detekt.yml      # Regras Detekt 2.0 (allowedFunctionParameters: 2, SARIF)
+│   ├── build.gradle.kts              # Amarrado aos BOMs (Boot 4, Cloud 2025.1, Modulith 2.1) + libs.versions.toml + Dependency Analysis
+│   ├── Containerfile                 # Multi-target OCI (build context em people/): dev (Layered JVM) e native (GraalVM)
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── kotlin/jpfdantas/people/
@@ -311,9 +308,13 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
 │   ├── collection/                   # Coleção Bruno API Client: people
 │   └── docs/
 │
-├── contact-points/                   # Bounded Context 2: Pontos de Contato, CEP, Telefones & E-mails (porta interna 8080)
-│   ├── build.gradle.kts              # Amarrado aos BOMs oficiais + libs.versions.toml
-│   ├── Containerfile                 # Multi-target OCI (build context na raiz): dev e native
+├── contact-points/                   # Bounded Context 2: Pontos de Contato, CEP, Telefones & E-mails (porta interna 8080, raiz Gradle própria)
+│   ├── settings.gradle.kts           # Raiz Gradle isolada de contact-points
+│   ├── gradle.properties
+│   ├── gradle/libs.versions.toml     # Version Catalog específico de contact-points
+│   ├── config/detekt/detekt.yml      # Regras Detekt 2.0
+│   ├── build.gradle.kts              # Amarrado aos BOMs oficiais + libs.versions.toml + Dependency Analysis
+│   ├── Containerfile                 # Multi-target OCI (build context em contact-points/): dev e native
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── kotlin/jpfdantas/contactpoints/
@@ -338,8 +339,12 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
 │   ├── config/                       # Parametrização técnica montada em volume (people-technical.yaml, contact-points-technical.yaml)
 │   ├── k8s/                          # Cluster local Kind e Kubernetes Gateway API (HTTPRoute / Gateway)
 │   │   └── chaos/                    # Experimentos Chaos Mesh CNCF (network-delay, pod-kill, redis-partition)
-│   ├── performance/                  # Módulo de Testes de Carga Gatling com Kotlin DSL
-│   │   ├── build.gradle.kts          # Plugin io.gatling.gradle
+│   ├── performance/                  # Módulo de Testes de Carga Gatling com Kotlin DSL (raiz Gradle própria)
+│   │   ├── settings.gradle.kts       # Raiz Gradle isolada de performance
+│   │   ├── gradle.properties
+│   │   ├── gradle/libs.versions.toml
+│   │   ├── config/detekt/detekt.yml
+│   │   ├── build.gradle.kts          # Plugin io.gatling.gradle + Dependency Analysis
 │   │   └── src/gatling/kotlin/jpfdantas/performance/
 │   ├── observability/                # CNCF Stack central (OTel Collector, Prometheus, Grafana, Loki, Tempo)
 │   │   ├── otel-collector-config.yaml
@@ -376,7 +381,7 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
 ### Fase 1: Fundação, Governança & Setup de `people` e `contact-points`
 1. Criação do **`AGENTS.md`** formalizando todas as 21 ADRs (BOMs Boot 4 + Cloud 2025.1 + Modulith 2.1 + Version Catalog, GraalVM AOT + `RuntimeHintsRegistrar`, Containerfile dual-target com contexto na raiz, compose.yml compatível com Podman/Docker + Keycloak + Unleash, Redis Token Bucket fail-open, Spring HTTP Interfaces com Token Exchange RFC 8693 e cache L1/L2 seguro, Gatling Kotlin DSL, Chaos Engineering com Toxiproxy e Chaos Mesh, OpenFeature `dev.openfeature:sdk` + Unleash, `@RefreshScope` + Actuator protegido, Ktlint, Detekt 2.0, Dependency Analysis, Trivy e Gitleaks, sufixos canônicos, Parameter Objects, Google JSON Style Guide, Bruno/OpenCollection, flat packages, zero PII em eventos).
 2. Criação do **`README.md`** de apresentação com a arquitetura dos dois serviços, diagramas de integração, segurança, ADRs e guia de DX.
-3. Setup da raiz Gradle multi-projeto (`settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`), `.editorconfig`, `config/detekt/detekt.yml` (schema Detekt 2.0) e `Makefile` com comandos unificados de DX (usando `gradle` nativo e `podman`/`docker`).
+3. Setup de cada projeto Gradle isolado (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `config/detekt/detekt.yml` com schema Detekt 2.0), `.editorconfig` na raiz e `Makefile` com comandos unificados de DX (usando `gradle -p <projeto>` nativo e `podman`/`docker`).
 4. Criação do `platform/compose.yml` + `platform/keycloak/realm-export.json` (com `token-exchange` habilitado e scopes `people:write`, `contacts:write`, `ops:write`) + `platform/unleash/` (bootstrap declarativo de tokens e flag `journey-execution-config`) sobre PostgreSQL 16 (`people_db`, `contact_points_db`, `unleash_db`) e Redis 7.
 5. Setup do componente **`people/`** com Gradle Kotlin DSL, amarrado aos BOMs oficiais e Version Catalog, suporte a OAuth2 Resource Server + Client, Redis, OpenFeature (`dev.openfeature:sdk` + `dev.openfeature.contrib.providers:unleash`), `spring-boot-starter-opentelemetry`, Spring Cloud Context (`@RefreshScope`), plugins de lint/análise (Ktlint, Detekt, Dependency Analysis) e GraalVM.
 6. Setup do componente **`contact-points/`** com Gradle Kotlin DSL equivalente (Resource Server, `spring-boot-starter-opentelemetry`, `@RefreshScope`, lint/análise e GraalVM).
@@ -405,7 +410,7 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
 12. Testes unitários com MockK, testes de integração completos e **smoke test de `nativeCompile` + `RuntimeHintsRegistrar`** para validar compatibilidade AOT antes da Fase 3.
 
 ### Fase 3: Deploy dos Recursos Nativos, Plataforma Kubernetes & Chaos Mesh
-1. Criação dos `Containerfile` multi-target (`dev` e `native`, com build context na raiz do repo) para `people` e `contact-points`.
+1. Criação dos `Containerfile` multi-target (`dev` e `native`, com build context na raiz do respectivo projeto) para `people` e `contact-points`.
 2. Desenvolvimento dos Helm Charts e rotas **Kubernetes Gateway API** (`HTTPRoute`) para ambos os serviços no cluster local `kind` (mantendo porta `9090` do Actuator restrita ao cluster).
 3. Instalação e configuração do **Chaos Mesh** no cluster `kind` com manifestos sob `platform/k8s/chaos/`.
 4. Validação do deploy e dos experimentos de injeção de latência, morte de pods e partição de Redis (`fail-open`) no cluster local.
@@ -428,10 +433,10 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
 ## 5. Plano de Verificação
 
 ### Testes Automatizados
-- `gradle test`: Execução de testes unitários, Modulith (`verify()`) e integração em ambos os serviços.
+- `make test` (`gradle -p people test && gradle -p contact-points test`): Execução de testes unitários, Modulith (`verify()`) e integração em ambos os serviços.
 - **Validação de Qualidade de Código (Inner Loop)**:
-  - `make lint` (`gradle ktlintCheck detekt buildHealth`): Verificação de 0 desvios de estilo, 0 code smells e conformidade estrita do grafo de dependências sem JARs não utilizados.
-  - `make format` (`gradle ktlintFormat`): Correção automática de estilo e formatação conforme `.editorconfig`.
+  - `make lint` (`gradle -p <projeto> ktlintCheck detekt buildHealth`): Verificação de 0 desvios de estilo, 0 code smells e conformidade estrita do grafo de dependências sem JARs não utilizados.
+  - `make format` (`gradle -p <projeto> ktlintFormat`): Correção automática de estilo e formatação conforme `.editorconfig`.
 - Testes de integração end-to-end com **Testcontainers** iniciando PostgreSQL, Redis e Keycloak mock (compatível com Podman/Docker socket).
 - **Teste de Segurança de Token Exchange Cache**: Validação garantindo isolamento estrito de cache entre `sub`s diferentes e renovação antes da expiração.
 - **Teste de Parametrização Técnica Dinâmica (`@RefreshScope`)**: Validação injetando alterações no `Environment`, disparando evento de refresh e comprovando atualização transparente de `TechnicalConfig`, timeouts HTTP e `CircuitBreakerRegistry` sem reinicialização da JVM.
@@ -440,7 +445,7 @@ O projeto adota uma filosofia **Spring-First, Cloud-Native (12-Factor App com po
 - **Validação AOT / Native (`nativeCompile`)**: Verificação de geração e startup do binário nativo com `RuntimeHintsRegistrar` ativo.
 - `make dev-images`: Verificação do build em camadas (`jarmode=tools`) em ~2s para ambos os serviços.
 - Execução automatizada da suíte Bruno via CLI: `bru run people/collection --env local` e `bru run contact-points/collection --env local`.
-- Execução da suíte de performance: `gradle :platform:performance:gatlingRun` (`make perf-test`), validando assertions de p95 < 100ms e 0% de falhas inesperadas.
+- Execução da suíte de performance: `gradle -p platform/performance gatlingRun` (`make perf-test`), validando assertions de p95 < 100ms e 0% de falhas inesperadas.
 
 ### Validação Manual
 1. Iniciar ambiente local via `make dev` (`compose.yml` subindo Postgres, Redis, Keycloak com realm importado, Unleash com flags pré-semeadas e os serviços).

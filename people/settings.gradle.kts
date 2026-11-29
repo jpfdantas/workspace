@@ -11,10 +11,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "people-platform"
-
-include(
-    ":people",
-    ":contact-points",
-    ":platform:performance",
-)
+rootProject.name = "people"

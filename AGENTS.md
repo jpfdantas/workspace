@@ -7,7 +7,7 @@ Este arquivo é o contrato técnico **inegociável** para humanos e agentes de I
 ## 1. Arquitetura, Nomenclatura e Estrutura (ADR-001, ADR-002, ADR-003)
 
 - **Contextos Delimitados**: `people/` (titulares, consentimento, jornadas, anonimização LGPD) e `contact-points/` (endereços/CEP, telefones E.164, e-mails RFC 5322).
-- **Co-localização (Context-First)**: Código Kotlin, migrações Flyway, `Containerfile`, Helm charts (`deploy/helm/`), coleção Bruno (`collection/`) e docs residem sob a raiz de cada componente. Infraestrutura compartilhada reside em `platform/`.
+- **Co-localização (Context-First)**: Código Kotlin, configuração Gradle própria (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `config/detekt/detekt.yml`), migrações Flyway, `Containerfile`, Helm charts (`deploy/helm/`), coleção Bruno (`collection/`) e docs residem sob a raiz de cada componente, sem Gradle raiz compartilhado. Infraestrutura compartilhada reside em `platform/`.
 - **Pacotes Flat (máx. 3–4 níveis)**:
   - Raiz: `jpfdantas.people` e `jpfdantas.contactpoints`.
   - Módulos Spring Modulith:
@@ -25,7 +25,7 @@ Este arquivo é o contrato técnico **inegociável** para humanos e agentes de I
   - `org.springframework.cloud:spring-cloud-dependencies` (`2025.1.2`)
   - `org.springframework.modulith:spring-modulith-bom` (`2.1.2`)
 - **Proibição de versões hardcoded para libs gerenciadas**: Nenhuma dependência coberta pelos BOMs pode declarar versão explícita em `build.gradle.kts`.
-- **Version Catalog**: Plugins e dependências externas aos BOMs Spring (OpenFeature, Unleash, MockK, Toxiproxy, Ktlint, Detekt, Dependency Analysis, Gatling) são declarados exclusivamente em `gradle/libs.versions.toml`.
+- **Version Catalog**: Plugins e dependências externas aos BOMs Spring (OpenFeature, Unleash, MockK, Toxiproxy, Ktlint, Detekt, Dependency Analysis, Gatling) são declarados exclusivamente no `gradle/libs.versions.toml` local de cada projeto (`people/gradle/libs.versions.toml`, `contact-points/gradle/libs.versions.toml`, `platform/performance/gradle/libs.versions.toml`).
 - **Spring-First (Sem OpenFeign)**:
   - Clientes HTTP declarativos devem usar **Spring HTTP Interfaces** (`@HttpExchange`, `@GetExchange`, `@PostExchange`, `@DeleteExchange`) sobre `RestClient`.
   - Resiliência via `spring-cloud-starter-circuitbreaker-resilience4j`.
@@ -79,12 +79,12 @@ Este arquivo é o contrato técnico **inegociável** para humanos e agentes de I
 ## 6. GraalVM Native Image, OCI & Qualidade (ADR-009, ADR-013, ADR-021)
 
 - **Portas**: Aplicações escutam na porta HTTP `8080` (`9090` management interno).
-- **OCI Dual-Target**: `Containerfile` com build context na raiz (`.`); alvo `dev` usando `java -Djarmode=tools -jar app.jar extract --layers` e alvo `native` sobre `gcr.io/distroless/cc-debian13:nonroot`.
+- **OCI Dual-Target**: `Containerfile` com build context na raiz do respectivo projeto (`people/` ou `contact-points/`); alvo `dev` usando `java -Djarmode=tools -jar app.jar extract --layers` e alvo `native` sobre `gcr.io/distroless/cc-debian13:nonroot`.
 - **AOT & Hints**: Registre recursos (`scripts/*.lua`) e reflection hints necessários em `RuntimeHintsRegistrar`.
 - **Comandos Canônicos de Validação**:
-  - `make lint` (`gradle ktlintCheck detekt buildHealth`)
-  - `make format` (`gradle ktlintFormat`)
-  - `make test` (`gradle test`)
+  - `make lint` (`gradle -p <projeto> ktlintCheck detekt buildHealth` em `people`, `contact-points` e `platform/performance`)
+  - `make format` (`gradle -p <projeto> ktlintFormat`)
+  - `make test` (`gradle -p people test && gradle -p contact-points test`)
   - `make dev-images` / `make native-images`
   - `make test-api` (`bru run`)
-  - `make perf-test` (`gradle :platform:performance:gatlingRun`)
+  - `make perf-test` (`gradle -p platform/performance gatlingRun`)

@@ -84,8 +84,8 @@ services:
   people:
     profiles: ["apps"]
     build:
-      context: ..
-      dockerfile: people/Containerfile
+      context: ../people
+      dockerfile: Containerfile
       target: dev
     depends_on:
       postgres:
@@ -116,8 +116,8 @@ services:
   contact-points:
     profiles: ["apps"]
     build:
-      context: ..
-      dockerfile: contact-points/Containerfile
+      context: ../contact-points
+      dockerfile: Containerfile
       target: dev
     depends_on:
       postgres:

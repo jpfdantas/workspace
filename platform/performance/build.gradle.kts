@@ -23,12 +23,28 @@ kotlin {
 }
 
 detekt {
-    config.setFrom(rootProject.files("config/detekt/detekt.yml"))
+    config.setFrom(files("config/detekt/detekt.yml"))
     buildUponDefaultConfig = true
 }
 
+dependencyAnalysis {
+    issues {
+        all {
+            onAny {
+                severity("fail")
+            }
+            onUsedTransitiveDependencies {
+                severity("fail")
+            }
+            onRuntimeOnly {
+                severity("fail")
+            }
+        }
+    }
+}
+
 dependencies {
-    gatlingApi("io.gatling:gatling-core-java:3.16.1")
-    gatlingImplementation("io.gatling:gatling-http-java:3.16.1")
-    gatlingImplementation("org.jspecify:jspecify:1.0.1")
+    gatlingApi(libs.gatling.core.java)
+    gatlingImplementation(libs.gatling.http.java)
+    gatlingImplementation(libs.jspecify)
 }

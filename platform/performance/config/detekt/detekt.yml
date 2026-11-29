@@ -1,0 +1,90 @@
+config:
+  validation: true
+  warningsAsErrors: true
+
+complexity:
+  active: true
+  CognitiveComplexMethod:
+    active: true
+    allowedComplexity: 15
+  CyclomaticComplexMethod:
+    active: true
+    allowedComplexity: 15
+  LongMethod:
+    active: true
+    allowedLines: 60
+  LongParameterList:
+    active: true
+    # ADR-010: Parameter Object obrigatório para funções com > 2 argumentos.
+    allowedFunctionParameters: 2
+    # Construtores de Spring (@Service, @RestController) e JPA (@Entity) podem receber > 2 dependências/campos.
+    allowedConstructorParameters: 8
+    ignoreDataClasses: true
+    ignoreDefaultParameters: false
+  NestedBlockDepth:
+    active: true
+    allowedDepth: 4
+  TooManyFunctions:
+    active: true
+    allowedFunctionsPerFile: 15
+    allowedFunctionsPerClass: 12
+
+coroutines:
+  active: true
+
+empty-blocks:
+  active: true
+
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
+    active: true
+  SwallowedException:
+    active: true
+
+naming:
+  active: true
+  FunctionNaming:
+    active: true
+    ignoreAnnotated:
+      - "Test"
+
+performance:
+  active: true
+
+potential-bugs:
+  active: true
+
+style:
+  active: true
+  ForbiddenComment:
+    active: true
+    comments:
+      - reason: "Forbidden FIXME/STOPSHIP marker left in code."
+        value: "FIXME:"
+      - reason: "Forbidden FIXME/STOPSHIP marker left in code."
+        value: "STOPSHIP:"
+  MagicNumber:
+    active: true
+    ignoreNumbers:
+      - "-1"
+      - "0"
+      - "1"
+      - "2"
+    ignoreHashCodeFunction: true
+    ignorePropertyDeclaration: true
+    ignoreLocalVariableDeclaration: false
+    ignoreConstantDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotation: true
+    ignoreEnums: true
+  MaxLineLength:
+    active: true
+    maxLineLength: 120
+  ReturnCount:
+    active: true
+    max: 3
+  UnusedImport:
+    active: true
+  WildcardImport:
+    active: true

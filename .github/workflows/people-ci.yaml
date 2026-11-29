@@ -3,9 +3,9 @@ name: people-ci
 on:
   push:
     branches: [main]
-    paths: ["people/**", "gradle/**", "build.gradle.kts", "settings.gradle.kts"]
+    paths: ["people/**", ".editorconfig"]
   pull_request:
-    paths: ["people/**", "gradle/**", "build.gradle.kts", "settings.gradle.kts"]
+    paths: ["people/**", ".editorconfig"]
 
 jobs:
   build-test-native:
@@ -20,10 +20,10 @@ jobs:
         with:
           gradle-version: "9.9.2"
       - name: Lint & Dependency Analysis
-        run: gradle :people:ktlintCheck :people:detekt buildHealth
+        run: gradle -p people ktlintCheck detekt buildHealth
       - name: Run Unit, Modulith & Toxiproxy Integration Tests
-        run: gradle :people:test
+        run: gradle -p people test
       - name: GraalVM Native Smoke Compile
-        run: gradle :people:nativeCompile
+        run: gradle -p people nativeCompile
       - name: Build OCI Native Image
-        run: docker build --target native -f people/Containerfile -t localhost/people:native .
+        run: docker build --target native -f people/Containerfile -t localhost/people:native people

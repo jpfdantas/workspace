@@ -3,9 +3,9 @@ name: contact-points-ci
 on:
   push:
     branches: [main]
-    paths: ["contact-points/**", "gradle/**", "build.gradle.kts", "settings.gradle.kts"]
+    paths: ["contact-points/**", ".editorconfig"]
   pull_request:
-    paths: ["contact-points/**", "gradle/**", "build.gradle.kts", "settings.gradle.kts"]
+    paths: ["contact-points/**", ".editorconfig"]
 
 jobs:
   build-test-native:
@@ -20,10 +20,10 @@ jobs:
         with:
           gradle-version: "9.9.2"
       - name: Lint & Dependency Analysis
-        run: gradle :contact-points:ktlintCheck :contact-points:detekt buildHealth
+        run: gradle -p contact-points ktlintCheck detekt buildHealth
       - name: Run Unit, Modulith & Integration Tests
-        run: gradle :contact-points:test
+        run: gradle -p contact-points test
       - name: GraalVM Native Smoke Compile
-        run: gradle :contact-points:nativeCompile
+        run: gradle -p contact-points nativeCompile
       - name: Build OCI Native Image
-        run: docker build --target native -f contact-points/Containerfile -t localhost/contact-points:native .
+        run: docker build --target native -f contact-points/Containerfile -t localhost/contact-points:native contact-points

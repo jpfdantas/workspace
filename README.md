@@ -39,7 +39,7 @@ flowchart LR
 | :--- | :--- |
 | `make lint` | Executa `ktlintCheck`, `detekt` (Detekt 2.0) e `buildHealth` (Dependency Analysis) |
 | `make format` | Auto-formata o código Kotlin via `ktlintFormat` |
-| `make build` | Compila todo o build multi-projeto Gradle |
+| `make build` | Compila todos os projetos Gradle isolados (`people`, `contact-points` e `platform/performance`) |
 | `make test` | Executa testes unitários, `ApplicationModules.verify()` e integração (Testcontainers/Toxiproxy) |
 | `make dev` | Sobe PostgreSQL, Redis, Keycloak, Unleash e serviços via `platform/compose.yml` |
 | `make dev-images` | Gera imagens OCI em camadas (`jarmode=tools`) |
@@ -82,3 +82,18 @@ python3 -c "import json;json.load(open('.devcontainer/devcontainer.json'))"
 python3 -c "import yaml;yaml.safe_load(open('.lima/template.yaml'))"
 bash -n .smolvm/*.sh && shellcheck .smolvm/*.sh
 ```
+
+---
+
+## Status Atual e Pendências
+
+A estrutura de código, migrações, manifests Kubernetes/Helm, observabilidade, Terraform, suítes Bruno, simulações Gatling e pipelines CI/CD descritos em [`PLAN.md`](PLAN.md) já está implementada, com `buildHealth`, `nativeCompile`, `helm lint`, `gitleaks`, `trivy`, testes unitários e `ModulithArchitectureTest` validados. Permanecem pendentes:
+
+- **Execução dos testes de integração (`Testcontainers` / `Toxiproxy`)**: [`PeopleIntegrationTest`](people/src/test/kotlin/jpfdantas/people/PeopleIntegrationTest.kt) e [`ContactPointsIntegrationTest`](contact-points/src/test/kotlin/jpfdantas/contactpoints/ContactPointsIntegrationTest.kt) estão implementados, mas ainda precisam ser executados via `make test` em um ambiente com daemon OCI (`podman`/`docker`) ativo.
+- **Reconciliação automática de anonimizações `PENDING_PROPAGATION`**: em [`AnonymizationModule.kt`](people/src/main/kotlin/jpfdantas/people/anonymization/AnonymizationModule.kt), falhas na propagação para `contact-points` gravam o status `PENDING_PROPAGATION` e publicam `PersonAnonymizedEvent`, mas falta implementar um job agendado (`@Scheduled`) ou worker de retry para reprocessar pendências automaticamente após a recuperação do downstream.
+- **Validações E2E de runtime e plataforma (Fases 3, 4 e 5)**:
+  - Build das imagens OCI (`make dev-images`, `make native-images`) e subida completa da stack (`make dev`).
+  - Execução das coleções Bruno (`make test-api`) e simulações Gatling (`make perf-test`, `make perf-ratelimit`).
+  - Deploy no cluster `kind` (`make k8s-up`), roteamento via Gateway API, experimentos Chaos Mesh (`make chaos-latency`) e verificação de métricas/traces/logs no Grafana (`platform/observability/compose.observability.yml`).
+  - Execução de `terraform init` e `terraform validate` em `platform/terraform/environments/localstack` e `platform/terraform/environments/aws` com acesso aos providers.
+

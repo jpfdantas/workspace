@@ -25,4 +25,4 @@ jobs:
           terraform -chdir=platform/terraform/environments/aws init -backend=false
           terraform -chdir=platform/terraform/environments/aws validate
       - name: Compile Gatling Simulations
-        run: gradle :platform:performance:gatlingClasses
+        run: gradle -p platform/performance gatlingClasses

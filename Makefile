@@ -20,21 +20,29 @@ podman-socket: ## Garante socket Podman ativo para Testcontainers/Compose quando
 		fi; \
 	fi
 
-build: ## Compila todos os módulos Gradle
-	$(GRADLE) build -x test
+build: ## Compila todos os projetos Gradle
+	$(GRADLE) -p people build -x test
+	$(GRADLE) -p contact-points build -x test
+	$(GRADLE) -p platform/performance build -x test
 
 test: podman-socket ## Executa testes unitários, Modulith verify() e integração
 	@if [ "$(CONTAINER_CLI)" = "podman" ]; then \
-		DOCKER_HOST="unix://$(PODMAN_SOCK)" TESTCONTAINERS_RYUK_DISABLED=$${TESTCONTAINERS_RYUK_DISABLED:-true} $(GRADLE) test; \
+		DOCKER_HOST="unix://$(PODMAN_SOCK)" TESTCONTAINERS_RYUK_DISABLED=$${TESTCONTAINERS_RYUK_DISABLED:-true} $(GRADLE) -p people test && \
+		DOCKER_HOST="unix://$(PODMAN_SOCK)" TESTCONTAINERS_RYUK_DISABLED=$${TESTCONTAINERS_RYUK_DISABLED:-true} $(GRADLE) -p contact-points test; \
 	else \
-		$(GRADLE) test; \
+		$(GRADLE) -p people test && \
+		$(GRADLE) -p contact-points test; \
 	fi
 
 lint: ## Inner Loop: Ktlint, Detekt 2.0 e Dependency Analysis
-	$(GRADLE) ktlintCheck detekt buildHealth
+	$(GRADLE) -p people ktlintCheck detekt buildHealth
+	$(GRADLE) -p contact-points ktlintCheck detekt buildHealth
+	$(GRADLE) -p platform/performance ktlintCheck detekt buildHealth
 
 format: ## Auto-formata código Kotlin conforme .editorconfig
-	$(GRADLE) ktlintFormat
+	$(GRADLE) -p people ktlintFormat
+	$(GRADLE) -p contact-points ktlintFormat
+	$(GRADLE) -p platform/performance ktlintFormat
 
 dev: ## Sobe stack local (Postgres, Redis, Keycloak, Unleash e serviços)
 	$(COMPOSE_CMD) -f platform/compose.yml up -d
@@ -46,18 +54,18 @@ dev-images: ## Gera imagens OCI em camadas rápidas (target dev)
 	$(COMPOSE_CMD) -f platform/compose.yml build
 
 native-images: ## Gera imagens nativas GraalVM sobre distroless (target native)
-	$(CONTAINER_CLI) build --target native -f people/Containerfile -t localhost/people:native .
-	$(CONTAINER_CLI) build --target native -f contact-points/Containerfile -t localhost/contact-points:native .
+	$(CONTAINER_CLI) build --target native -f people/Containerfile -t localhost/people:native people
+	$(CONTAINER_CLI) build --target native -f contact-points/Containerfile -t localhost/contact-points:native contact-points
 
 test-api: ## Executa suíte Bruno / OpenCollection via CLI
 	bru run people/collection --env local
 	bru run contact-points/collection --env local
 
 perf-test: ## Executa testes de carga Gatling (Kotlin DSL)
-	$(GRADLE) :platform:performance:gatlingRun
+	$(GRADLE) -p platform/performance gatlingRun
 
 perf-ratelimit: ## Executa simulação de estresse do Rate Limiter
-	$(GRADLE) :platform:performance:gatlingRun --simulation jpfdantas.performance.RateLimitSimulation
+	$(GRADLE) -p platform/performance gatlingRun --simulation jpfdantas.performance.RateLimitSimulation
 
 chaos-latency: ## Aplica experimento Chaos Mesh de latência em contact-points
 	kubectl apply -f platform/k8s/chaos/network-delay-contact-points.yaml
