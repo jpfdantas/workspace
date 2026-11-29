@@ -4,6 +4,7 @@ import io.github.resilience4j.circuitbreaker.CallNotPermittedException
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry
 import jpfdantas.people.common.GoogleDataResponse
 import jpfdantas.people.config.ReloadableClientHttpRequestFactory
+import jpfdantas.people.config.ServiceAccountAuthContext
 import jpfdantas.people.config.TechnicalResilienceConfiguration
 import jpfdantas.people.config.TokenExchangeAccessTokenService
 import org.slf4j.LoggerFactory
@@ -91,9 +92,13 @@ class ContactPointsClientConfiguration {
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
                 .requestInterceptor { request, body, execution ->
-                    val exchangedToken =
-                        tokenExchangeService.exchangeFromCurrentSecurityContext(TOKEN_EXCHANGE_REGISTRATION)
-                    request.headers.set(HttpHeaders.AUTHORIZATION, "Bearer $exchangedToken")
+                    val token =
+                        if (ServiceAccountAuthContext.isActive()) {
+                            tokenExchangeService.resolveServiceAccountToken(SERVICE_ACCOUNT_REGISTRATION)
+                        } else {
+                            tokenExchangeService.exchangeFromCurrentSecurityContext(TOKEN_EXCHANGE_REGISTRATION)
+                        }
+                    request.headers.set(HttpHeaders.AUTHORIZATION, "Bearer $token")
                     execution.execute(request, body)
                 }.build()
         val adapter = RestClientAdapter.create(restClient)
@@ -102,6 +107,7 @@ class ContactPointsClientConfiguration {
 
     companion object {
         const val TOKEN_EXCHANGE_REGISTRATION = "contact-points-token-exchange"
+        const val SERVICE_ACCOUNT_REGISTRATION = "contact-points-service-account"
     }
 }
 
@@ -144,12 +150,27 @@ class ContactPointsClient(
         }
     }
 
-    fun propagateAnonymization(personId: UUID): Boolean {
+    fun propagateAnonymization(personId: UUID): Boolean =
+        executeAnonymizationPropagation(personId = personId, useServiceAccount = false)
+
+    fun propagateAnonymizationAsServiceAccount(personId: UUID): Boolean =
+        executeAnonymizationPropagation(personId = personId, useServiceAccount = true)
+
+    private fun executeAnonymizationPropagation(
+        personId: UUID,
+        useServiceAccount: Boolean,
+    ): Boolean {
         val circuitBreaker =
             circuitBreakerRegistry.circuitBreaker(TechnicalResilienceConfiguration.CONTACT_POINTS_CIRCUIT_BREAKER)
         return try {
             circuitBreaker.executeSupplier {
-                httpClient.anonymizePersonContacts(personId)
+                if (useServiceAccount) {
+                    ServiceAccountAuthContext.runAsServiceAccount {
+                        httpClient.anonymizePersonContacts(personId)
+                    }
+                } else {
+                    httpClient.anonymizePersonContacts(personId)
+                }
                 true
             }
         } catch (ex: CallNotPermittedException) {

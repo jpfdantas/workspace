@@ -4,6 +4,8 @@ import eu.rekawek.toxiproxy.ToxiproxyClient
 import eu.rekawek.toxiproxy.model.ToxicDirection
 import io.github.resilience4j.circuitbreaker.CircuitBreaker
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry
+import jpfdantas.people.anonymization.AnonymizationReconciliationService
+import jpfdantas.people.anonymization.AnonymizationRequestEntity
 import jpfdantas.people.anonymization.AnonymizationRequestRepository
 import jpfdantas.people.audit.AuditTrailRepository
 import jpfdantas.people.audit.JourneyTelemetryEventRepository
@@ -55,6 +57,7 @@ import java.util.UUID
         "management.server.port=",
         "management.opentelemetry.tracing.export.enabled=false",
         "integration.unleash.enabled=false",
+        "integration.anonymization.reconciliation.enabled=false",
         "technical.http.connect-timeout-ms=300",
         "technical.http.read-timeout-ms=500",
         "technical.circuit-breaker.sliding-window-size=2",
@@ -94,6 +97,9 @@ class PeopleIntegrationTest {
 
     @Autowired
     private lateinit var anonymizationRepository: AnonymizationRequestRepository
+
+    @Autowired
+    private lateinit var anonymizationReconciliationService: AnonymizationReconciliationService
 
     @Autowired
     private lateinit var circuitBreakerRegistry: CircuitBreakerRegistry
@@ -205,6 +211,15 @@ class PeopleIntegrationTest {
             )
         assertEquals(CircuitBreaker.State.CLOSED, cbAfter.state)
         assertFalse(anonymizationRepository.findAll().none { it.personId == personId && it.contactPointsPropagated })
+
+        val reconciled = anonymizationReconciliationService.reconcilePendingPropagations()
+        assertEquals(2, reconciled)
+        assertTrue(
+            anonymizationRepository
+                .findAll()
+                .filter { it.personId == personId }
+                .all { it.status == AnonymizationRequestEntity.STATUS_COMPLETED && it.contactPointsPropagated },
+        )
     }
 
     @Test

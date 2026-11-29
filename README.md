@@ -87,10 +87,9 @@ bash -n .smolvm/*.sh && shellcheck .smolvm/*.sh
 
 ## Status Atual e Pendências
 
-A estrutura de código, migrações, manifests Kubernetes/Helm, observabilidade, Terraform, suítes Bruno, simulações Gatling e pipelines CI/CD descritos em [`PLAN.md`](PLAN.md) já está implementada, com `buildHealth`, `nativeCompile`, `helm lint`, `gitleaks`, `trivy`, testes unitários e `ModulithArchitectureTest` validados. Permanecem pendentes:
+A estrutura de código, migrações, reconciliação agendada de anonimizações (`AnonymizationReconciliationService`), manifests Kubernetes/Helm, observabilidade, Terraform, suítes Bruno, simulações Gatling e pipelines CI/CD descritos em [`PLAN.md`](PLAN.md) já está implementada, com `buildHealth`, `nativeCompile`, `helm lint`, `gitleaks`, `trivy`, testes unitários e `ModulithArchitectureTest` validados. Permanecem pendentes:
 
-- **Execução dos testes de integração (`Testcontainers` / `Toxiproxy`)**: [`PeopleIntegrationTest`](people/src/test/kotlin/jpfdantas/people/PeopleIntegrationTest.kt) e [`ContactPointsIntegrationTest`](contact-points/src/test/kotlin/jpfdantas/contactpoints/ContactPointsIntegrationTest.kt) estão implementados, mas ainda precisam ser executados via `make test` em um ambiente com daemon OCI (`podman`/`docker`) ativo.
-- **Reconciliação automática de anonimizações `PENDING_PROPAGATION`**: em [`AnonymizationModule.kt`](people/src/main/kotlin/jpfdantas/people/anonymization/AnonymizationModule.kt), falhas na propagação para `contact-points` gravam o status `PENDING_PROPAGATION` e publicam `PersonAnonymizedEvent`, mas falta implementar um job agendado (`@Scheduled`) ou worker de retry para reprocessar pendências automaticamente após a recuperação do downstream.
+- **Execução dos testes de integração (`Testcontainers` / `Toxiproxy`)**: [`PeopleIntegrationTest`](people/src/test/kotlin/jpfdantas/people/PeopleIntegrationTest.kt) e [`ContactPointsIntegrationTest`](contact-points/src/test/kotlin/jpfdantas/contactpoints/ContactPointsIntegrationTest.kt) estão implementados, mas ainda precisam ser executados via `make test` após recriar a VM com suporte completo a Podman rootless (`/dev/net/tun`).
 - **Validações E2E de runtime e plataforma (Fases 3, 4 e 5)**:
   - Build das imagens OCI (`make dev-images`, `make native-images`) e subida completa da stack (`make dev`).
   - Execução das coleções Bruno (`make test-api`) e simulações Gatling (`make perf-test`, `make perf-ratelimit`).

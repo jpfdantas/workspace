@@ -11,10 +11,14 @@ import org.springframework.data.redis.RedisSystemException
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.security.authentication.AbstractAuthenticationToken
 import org.springframework.security.core.Authentication
+import org.springframework.security.core.authority.AuthorityUtils
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.oauth2.client.ClientCredentialsOAuth2AuthorizedClientProvider
+import org.springframework.security.oauth2.client.DelegatingOAuth2AuthorizedClientProvider
 import org.springframework.security.oauth2.client.OAuth2AuthorizationContext
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProvider
 import org.springframework.security.oauth2.client.TokenExchangeOAuth2AuthorizedClientProvider
+import org.springframework.security.oauth2.client.endpoint.RestClientClientCredentialsTokenResponseClient
 import org.springframework.security.oauth2.client.endpoint.RestClientTokenExchangeTokenResponseClient
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
 import org.springframework.security.oauth2.core.OAuth2AccessToken
@@ -47,14 +51,48 @@ class RedisTokenExchangeClientConfiguration {
     @Bean
     fun tokenExchangeAuthorizedClientProvider(
         requestFactory: ReloadableClientHttpRequestFactory,
-    ): TokenExchangeOAuth2AuthorizedClientProvider {
+    ): OAuth2AuthorizedClientProvider {
         val restClient = RestClient.builder().requestFactory(requestFactory).build()
-        val responseClient =
+        val tokenExchangeResponseClient =
             RestClientTokenExchangeTokenResponseClient().apply {
                 setRestClient(restClient)
             }
-        return TokenExchangeOAuth2AuthorizedClientProvider().apply {
-            setAccessTokenResponseClient(responseClient)
+        val tokenExchangeProvider =
+            TokenExchangeOAuth2AuthorizedClientProvider().apply {
+                setAccessTokenResponseClient(tokenExchangeResponseClient)
+            }
+        val clientCredentialsResponseClient =
+            RestClientClientCredentialsTokenResponseClient().apply {
+                setRestClient(restClient)
+            }
+        val clientCredentialsProvider =
+            ClientCredentialsOAuth2AuthorizedClientProvider().apply {
+                setAccessTokenResponseClient(clientCredentialsResponseClient)
+            }
+        return DelegatingOAuth2AuthorizedClientProvider(tokenExchangeProvider, clientCredentialsProvider)
+    }
+}
+
+/**
+ * Thread-scoped marker enabling service-account (`client_credentials`) authentication exclusively
+ * inside background reconciliation workers that have no active user JWT.
+ */
+object ServiceAccountAuthContext {
+    private val active = ThreadLocal.withInitial { false }
+
+    fun isActive(): Boolean = active.get()
+
+    fun <T> runAsServiceAccount(block: () -> T): T {
+        val previous = active.get()
+        active.set(true)
+        return try {
+            block()
+        } finally {
+            if (previous) {
+                active.set(true)
+            } else {
+                active.remove()
+            }
         }
     }
 }
@@ -104,6 +142,23 @@ class TokenExchangeAccessTokenService(
                 scopes = registration.scopes,
             )
         return resolveToken(input = input, principal = authentication)
+    }
+
+    fun resolveServiceAccountToken(registrationId: String): String {
+        val registration =
+            clientRegistrationRepository.findByRegistrationId(registrationId)
+                ?: throw DownstreamServiceException(
+                    reason = "unknown_client_registration",
+                    message = "OAuth2 client registration '$registrationId' not configured",
+                )
+        val input =
+            TokenExchangeInput(
+                registrationId = registrationId,
+                subjectToken = "client_credentials:${registration.clientId}",
+                subject = "service-account:${registration.clientId}",
+                scopes = registration.scopes,
+            )
+        return resolveToken(input = input, principal = ServiceAccountPrincipal(registration.clientId))
     }
 
     fun resolveToken(
@@ -230,6 +285,20 @@ class TokenExchangeAccessTokenService(
         override fun getPrincipal(): Any = delegate.principal ?: delegate.name
 
         override fun getName(): String = delegate.name
+    }
+
+    private class ServiceAccountPrincipal(
+        private val clientId: String,
+    ) : AbstractAuthenticationToken(AuthorityUtils.NO_AUTHORITIES) {
+        init {
+            isAuthenticated = true
+        }
+
+        override fun getCredentials(): Any = ""
+
+        override fun getPrincipal(): Any = clientId
+
+        override fun getName(): String = clientId
     }
 
     companion object {

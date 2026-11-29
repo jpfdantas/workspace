@@ -7,9 +7,15 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import jakarta.servlet.FilterChain
+import jpfdantas.people.anonymization.AnonymizationReconciliationService
+import jpfdantas.people.anonymization.AnonymizationRequestEntity
+import jpfdantas.people.anonymization.AnonymizationRequestRepository
+import jpfdantas.people.anonymization.PersonAnonymizedEvent
+import jpfdantas.people.client.ContactPointsClient
 import jpfdantas.people.common.BusinessRuleViolationException
 import jpfdantas.people.common.PiiMasker
 import jpfdantas.people.config.DistributedRateLimiter
+import jpfdantas.people.config.ServiceAccountAuthContext
 import jpfdantas.people.config.TechnicalConfig
 import jpfdantas.people.config.TokenExchangeAccessTokenService
 import jpfdantas.people.config.TokenExchangeInput
@@ -221,5 +227,99 @@ class PeopleSecurityAndJourneyUnitTest {
                 ),
             )
         }
+    }
+
+    @Test
+    fun `should reconcile PENDING_PROPAGATION anonymizations once downstream recovers and keep pending on failure`() {
+        val personId = UUID.randomUUID()
+        val req1 =
+            AnonymizationRequestEntity(
+                id = UUID.randomUUID(),
+                personId = personId,
+                subjectHash = "hash-1",
+                status = AnonymizationRequestEntity.STATUS_PENDING_PROPAGATION,
+                contactPointsPropagated = false,
+                requestedAt = Instant.now().minusSeconds(60),
+                requestedBy = "titular-demo",
+            )
+        val req2 =
+            AnonymizationRequestEntity(
+                id = UUID.randomUUID(),
+                personId = personId,
+                subjectHash = "hash-1",
+                status = AnonymizationRequestEntity.STATUS_PENDING_PROPAGATION,
+                contactPointsPropagated = false,
+                requestedAt = Instant.now().minusSeconds(30),
+                requestedBy = "titular-demo",
+            )
+
+        val repo = mockk<AnonymizationRequestRepository>()
+        every {
+            repo.findAllByStatusOrderByRequestedAtAsc(
+                AnonymizationRequestEntity.STATUS_PENDING_PROPAGATION,
+                any(),
+            )
+        } returns listOf(req1, req2)
+        every { repo.save(any()) } answers { firstArg() }
+
+        val client = mockk<ContactPointsClient>()
+        every { client.propagateAnonymizationAsServiceAccount(personId) } returnsMany listOf(false, true)
+
+        val publisher = mockk<ApplicationEventPublisher>(relaxed = true)
+        val meterRegistry = SimpleMeterRegistry()
+        val worker =
+            AnonymizationReconciliationService(
+                anonymizationRepository = repo,
+                contactPointsClient = client,
+                eventPublisher = publisher,
+                meterRegistry = meterRegistry,
+            )
+
+        assertEquals(0, worker.reconcilePendingPropagations())
+        assertEquals(AnonymizationRequestEntity.STATUS_PENDING_PROPAGATION, req1.status)
+        assertEquals(2.0, meterRegistry.counter("anonymization_reconciliation_failed_total").count())
+
+        assertEquals(2, worker.reconcilePendingPropagations())
+        assertEquals(AnonymizationRequestEntity.STATUS_COMPLETED, req1.status)
+        assertEquals(AnonymizationRequestEntity.STATUS_COMPLETED, req2.status)
+        assertTrue(req1.contactPointsPropagated && req2.contactPointsPropagated)
+        assertTrue(req1.completedAt != null && req2.completedAt != null)
+        assertEquals(2.0, meterRegistry.counter("anonymization_reconciliation_succeeded_total").count())
+        verify(exactly = 2) { client.propagateAnonymizationAsServiceAccount(personId) }
+        verify(exactly = 2) { publisher.publishEvent(any<PersonAnonymizedEvent>()) }
+    }
+
+    @Test
+    fun `should resolve service account token inside ServiceAccountAuthContext`() {
+        val registration =
+            ClientRegistration
+                .withRegistrationId("contact-points-service-account")
+                .clientId("people-service")
+                .clientSecret("secret")
+                .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+                .tokenUri("http://localhost:8090/token")
+                .scope("contacts:write")
+                .build()
+        val repo = mockk<ClientRegistrationRepository>()
+        every { repo.findByRegistrationId("contact-points-service-account") } returns registration
+
+        val provider = mockk<OAuth2AuthorizedClientProvider>()
+        every { provider.authorize(any()) } returns
+            authorizedClientFor(registration, "people-service", "service-account-jwt", 120L)
+
+        val redis = mockk<StringRedisTemplate>()
+        val valueOps = mockk<ValueOperations<String, String>>(relaxed = true)
+        every { redis.opsForValue() } returns valueOps
+        every { valueOps.get(any()) } returns null
+
+        val service = TokenExchangeAccessTokenService(repo, provider, redis, objectMapper, SimpleMeterRegistry())
+        val token =
+            ServiceAccountAuthContext.runAsServiceAccount {
+                assertTrue(ServiceAccountAuthContext.isActive())
+                service.resolveServiceAccountToken("contact-points-service-account")
+            }
+
+        assertEquals("service-account-jwt", token)
+        assertTrue(!ServiceAccountAuthContext.isActive())
     }
 }
