@@ -113,7 +113,7 @@ graalvmNative {
     binaries {
         named("main") {
             imageName.set("contact-points")
-            buildArgs.addAll("--parallelism=2", "-J-Xmx4096m")
+            buildArgs.addAll("--parallelism=4", "-J-Xmx8192m")
         }
     }
 }

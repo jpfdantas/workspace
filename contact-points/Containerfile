@@ -46,7 +46,7 @@ EXPOSE 8080 9090
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
 
 FROM builder AS native-builder
-RUN gradle :contact-points:nativeCompile --no-daemon
+RUN gradle :contact-points:nativeCompile --no-daemon -Dorg.gradle.jvmargs="-Xmx1024m -XX:MaxMetaspaceSize=512m"
 
 FROM gcr.io/distroless/cc-debian13:nonroot AS native
 WORKDIR /app

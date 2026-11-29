@@ -23,3 +23,7 @@ build/
 .smolvm/data/
 .lima/_config/
 .lima/*/
+
+# Terraform
+.terraform/
+.terraform.lock.hcl

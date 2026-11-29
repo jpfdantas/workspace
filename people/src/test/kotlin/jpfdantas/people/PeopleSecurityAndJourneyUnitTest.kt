@@ -61,8 +61,10 @@ class PeopleSecurityAndJourneyUnitTest {
 
         every { provider.authorize(any()) } returnsMany
             listOf(
-                authorizedClientFor(registration, "user-a", "exchanged-for-user-a"),
-                authorizedClientFor(registration, "user-b", "exchanged-for-user-b"),
+                authorizedClientFor(registration, "user-a", "exchanged-for-user-a", 120L),
+                authorizedClientFor(registration, "user-b", "exchanged-for-user-b", 120L),
+                authorizedClientFor(registration, "user-expiring", "exchanged-near-expiry", 20L),
+                authorizedClientFor(registration, "user-expiring", "exchanged-renewed", 120L),
             )
 
         val service = TokenExchangeAccessTokenService(repo, provider, redis, objectMapper, SimpleMeterRegistry())
@@ -81,16 +83,27 @@ class PeopleSecurityAndJourneyUnitTest {
                 subject = "user-b",
                 scopes = setOf("contacts:write"),
             )
+        val inputExpiring =
+            TokenExchangeInput(
+                registrationId = "contact-points-token-exchange",
+                subjectToken = "raw-jwt-user-expiring",
+                subject = "user-expiring",
+                scopes = setOf("contacts:write"),
+            )
 
         val tokenA1 = service.resolveToken(inputUserA, TestingAuthenticationToken("user-a", null))
         val tokenA2 = service.resolveToken(inputUserA, TestingAuthenticationToken("user-a", null))
         val tokenB = service.resolveToken(inputUserB, TestingAuthenticationToken("user-b", null))
+        val tokenExpiringFirst = service.resolveToken(inputExpiring, TestingAuthenticationToken("user-expiring", null))
+        val tokenExpiringSecond = service.resolveToken(inputExpiring, TestingAuthenticationToken("user-expiring", null))
 
         assertEquals("exchanged-for-user-a", tokenA1)
         assertEquals("exchanged-for-user-a", tokenA2)
         assertEquals("exchanged-for-user-b", tokenB)
+        assertEquals("exchanged-near-expiry", tokenExpiringFirst)
+        assertEquals("exchanged-renewed", tokenExpiringSecond)
         assertNotEquals(service.buildCacheKey(inputUserA), service.buildCacheKey(inputUserB))
-        verify(exactly = 2) { provider.authorize(any()) }
+        verify(exactly = 4) { provider.authorize(any()) }
     }
 
     private fun buildTokenExchangeRegistration(): ClientRegistration =
@@ -107,6 +120,7 @@ class PeopleSecurityAndJourneyUnitTest {
         registration: ClientRegistration,
         principal: String,
         tokenValue: String,
+        expiresInSeconds: Long,
     ): OAuth2AuthorizedClient =
         OAuth2AuthorizedClient(
             registration,
@@ -115,7 +129,7 @@ class PeopleSecurityAndJourneyUnitTest {
                 OAuth2AccessToken.TokenType.BEARER,
                 tokenValue,
                 Instant.now(),
-                Instant.now().plusSeconds(120),
+                Instant.now().plusSeconds(expiresInSeconds),
             ),
         )
 

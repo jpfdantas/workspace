@@ -20,8 +20,9 @@ provider "aws" {
   endpoints {
     ec2 = "http://localhost:4566"
     eks = "http://localhost:4566"
-    rds = "http://localhost:4566"
     iam = "http://localhost:4566"
+    kms = "http://localhost:4566"
+    rds = "http://localhost:4566"
   }
 }
 
@@ -41,6 +42,14 @@ module "people_db" {
   source     = "../../modules/database"
   identifier = "people-local-db"
   db_name    = "people_db"
+  username   = "postgres"
+  password   = var.db_password
+}
+
+module "contact_points_db" {
+  source     = "../../modules/database"
+  identifier = "contact-points-local-db"
+  db_name    = "contact_points_db"
   username   = "postgres"
   password   = var.db_password
 }

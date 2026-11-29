@@ -120,7 +120,7 @@ graalvmNative {
     binaries {
         named("main") {
             imageName.set("people")
-            buildArgs.addAll("--parallelism=2", "-J-Xmx4096m")
+            buildArgs.addAll("--parallelism=3", "-J-Xmx10240m")
         }
     }
 }
