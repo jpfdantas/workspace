@@ -48,10 +48,10 @@ dev: ## Sobe stack local (Postgres, Redis, Keycloak, Unleash e serviços)
 	$(COMPOSE_CMD) -f platform/compose.yml up -d
 
 dev-down: ## Derruba stack local mantendo dados ou limpando containers
-	$(COMPOSE_CMD) -f platform/compose.yml down
+	$(COMPOSE_CMD) -f platform/compose.yml --profile apps down
 
 dev-images: ## Gera imagens OCI em camadas rápidas (target dev)
-	$(COMPOSE_CMD) -f platform/compose.yml build
+	$(COMPOSE_CMD) -f platform/compose.yml --profile apps build
 
 native-images: ## Gera imagens nativas GraalVM sobre distroless (target native)
 	$(CONTAINER_CLI) build --target native -f people/Containerfile -t localhost/people:native people

@@ -76,4 +76,20 @@ elif [ -d "${WORKSPACE}" ]; then
   echo "aviso: ${WORKSPACE} nao e gravavel por $(id -un)" >&2
 fi
 
+# Prepara /dev/net/tun (0666 para pasta/slirp4netns) e /var/lib/containers/<user> na VM smolvm
+if command -v sudo >/dev/null 2>&1 && [ -x /usr/local/bin/vm-container-prep.sh ]; then
+  sudo -n /usr/local/bin/vm-container-prep.sh 2>/dev/null || true
+fi
+
+# Direciona o storage rootless do Podman para o volume ext4 /var/lib/containers quando disponivel
+CONTAINER_STORAGE_DIR="/var/lib/containers/$(id -un)"
+if command -v podman >/dev/null 2>&1 && [ -d "${CONTAINER_STORAGE_DIR}" ] && [ -w "${CONTAINER_STORAGE_DIR}" ]; then
+  mkdir -p "${XDG_CONFIG_HOME}/containers"
+  cat > "${XDG_CONFIG_HOME}/containers/storage.conf" <<STORAGEEOF
+[storage]
+driver = "overlay"
+graphroot = "${CONTAINER_STORAGE_DIR}"
+STORAGEEOF
+fi
+
 echo "setup.sh: ok"

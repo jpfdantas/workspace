@@ -59,7 +59,7 @@ Para ajustes persistentes e pessoais, use `.smolvm/*.local` ou `Smolfile.local`
 
 ## Notas
 - Egress restrito por `allow_hosts` (resolvido no start da VM; CDNs com IP rotativo podem exigir ajuste).
-- Podman dentro da VM: o storage fica em `/var/lib/containers`, um diretorio no disco ext4 da VM.
+- Podman dentro da VM: o storage rootless fica em `/var/lib/containers/<usuario>` (volume ext4 da VM), e o helper `/usr/local/bin/vm-container-prep.sh` (via `sudo` restrito em `/etc/sudoers.d/dev-container-prep`) ajusta `/dev/net/tun` para `0666` no boot/setup para que `pasta`/Testcontainers/Compose operem normalmente. Alteracoes em `.devcontainer/Containerfile` exigem recriar a VM no host (`.smolvm/delete.sh && .smolvm/start.sh`).
 - Limpeza: `.smolvm/delete.sh`.
 
 ## Decisoes e Contexto de Operacao

@@ -87,6 +87,19 @@ RUN groupadd --gid "${GID}" "${USERNAME}" \
     && useradd --uid "${UID}" --gid "${GID}" --create-home --shell /bin/bash "${USERNAME}" \
     && mkdir -p /workspace && chown "${UID}:${GID}" /workspace
 
+RUN printf '%s\n' \
+    '#!/usr/bin/env bash' \
+    'set -euo pipefail' \
+    'if [ -e /dev/net/tun ]; then chmod 0666 /dev/net/tun; fi' \
+    'if [ -d /var/lib/containers ]; then' \
+    "  mkdir -p /var/lib/containers/${USERNAME}" \
+    "  chown ${UID}:${GID} /var/lib/containers/${USERNAME}" \
+    'fi' \
+    > /usr/local/bin/vm-container-prep.sh \
+    && chmod 0755 /usr/local/bin/vm-container-prep.sh \
+    && printf '%s\n' "${USERNAME} ALL=(root) NOPASSWD: /usr/local/bin/vm-container-prep.sh" > /etc/sudoers.d/dev-container-prep \
+    && chmod 0440 /etc/sudoers.d/dev-container-prep
+
 COPY .smolvm/setup.sh /usr/local/bin/setup.sh
 RUN chmod 0755 /usr/local/bin/setup.sh
 USER ${USERNAME}
@@ -100,4 +113,4 @@ RUN curl -fsSL https://antigravity.google/cli/install.sh | bash \
     && agy --version
 
 WORKDIR /workspace
-CMD ["env", "-u", "AGY_ACCESS_TOKEN", "sleep", "infinity"]
+CMD ["sh", "-c", "sudo -n /usr/local/bin/vm-container-prep.sh >/dev/null 2>&1 || true; exec env -u AGY_ACCESS_TOKEN sleep infinity"]
