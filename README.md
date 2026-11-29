@@ -55,10 +55,12 @@ Base única: `.devcontainer/Containerfile` + `.smolvm/setup.sh` (idempotente). N
 
 ### smolvm
 ```bash
-.smolvm/start.sh    # builda a imagem, cria/inicia a VM e entra nela
-.smolvm/stop.sh     # para a VM
-.smolvm/delete.sh   # deleta a VM
+.smolvm/start.sh          # builda a imagem, cria/inicia a VM, ativa renovacao automatica do token e entra nela
+.smolvm/refresh-token.sh  # renovacao manual imediata da credencial OAuth na VM em execucao
+.smolvm/stop.sh           # encerra o refresher e para a VM
+.smolvm/delete.sh         # encerra o refresher e deleta a VM
 ```
+Detalhes da arquitetura de autenticacao externalizada, sanitizacao de sessoes e dimensionamento da VM estao documentados em [`.smolvm/README.md`](.smolvm/README.md).
 
 ### Lima
 ```bash

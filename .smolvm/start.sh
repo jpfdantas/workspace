@@ -19,5 +19,12 @@ if [[ "${line}" == *running* ]]; then
 else
   smolvm machine start --name "${NAME}"
 fi
+
+# Garante dev-env.sh e wrapper do `agy` atualizados mesmo em VMs ja existentes.
+smolvm machine exec --name "${NAME}" -- env -u AGY_ACCESS_TOKEN bash /workspace/.smolvm/setup.sh >/dev/null
 "${DIR}/guest-creds.sh"
+
+unset AGY_ACCESS_TOKEN
+start_token_refresher
+
 exec smolvm machine exec -it --name "${NAME}" -- env -u AGY_ACCESS_TOKEN bash

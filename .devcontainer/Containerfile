@@ -94,8 +94,10 @@ ENV HOME=/home/${USERNAME}
 RUN /usr/local/bin/setup.sh
 
 ENV PATH="${HOME}/.local/bin:${PATH}"
+ENV BASH_ENV="/home/${USERNAME}/.config/dev-env.sh"
 RUN curl -fsSL https://antigravity.google/cli/install.sh | bash \
+    && /usr/local/bin/setup.sh \
     && agy --version
 
 WORKDIR /workspace
-CMD ["sleep", "infinity"]
+CMD ["env", "-u", "AGY_ACCESS_TOKEN", "sleep", "infinity"]
