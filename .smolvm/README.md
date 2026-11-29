@@ -40,9 +40,9 @@ agy               # no HOST: necessario apenas no primeiro login (ou se o refres
 .smolvm/start.sh  # renova o token automaticamente se expirado, sobe a VM, inicia o daemon de renovacao e entra
 ```
 - **Renovacao automatica**: ao subir ou rodar em segundo plano no host, `.smolvm/refresh-token.sh --daemon` verifica a expiracao do `access_token` no keyring, renova via `agy models` no host usando o `refresh_token` antes do vencimento e aplica na VM em execucao com `smolvm machine credentials refresh`. O log sem segredos fica em `~/.local/state/smolvm/agy-token-refresh.log`.
-- **Retomada de sessoes sem 403**: o proxy do `smolvm` retorna `403` se qualquer placeholder (`SMOL_PLACEHOLDER_*`) aparecer no body JSON (como em historicos de sessoes gravadas quando `AGY_ACCESS_TOKEN` ainda estava no ambiente). Para evitar isso:
+- **Retomada de sessoes sem 403**: o proxy do `smolvm` retorna `403` se qualquer placeholder de credencial aparecer no body JSON (como em historicos de sessoes gravadas quando `AGY_ACCESS_TOKEN` ainda estava no ambiente ou em arquivos de logs antigos). Para evitar isso:
   1. `Containerfile` (`BASH_ENV` + `CMD env -u AGY_ACCESS_TOKEN`) e `setup.sh` (`dev-env.sh` + wrapper do `agy`) impedem que `AGY_ACCESS_TOKEN` entre no processo do `agy` ou em subshells.
-  2. `guest-creds.sh` sanitiza automaticamente eventuais placeholders vazados em `~/.gemini/antigravity-cli/conversations/*.pb` e `brain/` (preservando o tamanho binario dos `.pb`), permitindo retomar sessoes anteriores normalmente.
+  2. `guest-creds.sh` sanitiza automaticamente eventuais placeholders vazados em `~/.gemini/antigravity-cli/` (excluindo `bin/`, `builtin/`, `daemon/` e `antigravity-oauth-token`) e `/workspace/.brain/` (preservando o tamanho binario dos `.pb`), permitindo retomar sessoes anteriores normalmente.
 
 O token real nunca e impresso nem gravado em disco pelos scripts. Refresh token real nunca sai do host.
 

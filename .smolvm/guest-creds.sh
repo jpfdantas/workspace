@@ -26,20 +26,28 @@ if command -v node >/dev/null 2>&1; then
     const fs = require("fs");
     const path = require("path");
     const cliDir = process.argv[1];
+    const wsBrain = "/workspace/.brain";
     const raw = (process.env.AGY_ACCESS_TOKEN || "").replace(/^Bearer\s+/i, "");
     const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const patterns = [/SMOL_PLACEHOLDER_[A-Za-z0-9_=-]{8,}/g];
+    const prefix = "SMOL_" + "PLACEHOLDER_";
+    const patterns = [new RegExp(prefix + "[A-Za-z0-9_.*=-]*", "g")];
     if (raw.length >= 12) {
       patterns.push(new RegExp(esc(raw), "g"));
       const m = raw.match(/^([A-Za-z0-9_-]{4,}[_-])[A-Za-z0-9_=-]{8,}$/);
       if (m && /(smol|placeholder|cred)/i.test(m[1])) {
-        patterns.push(new RegExp(esc(m[1]) + "[A-Za-z0-9_=-]{8,}", "g"));
+        patterns.push(new RegExp(esc(m[1]) + "[A-Za-z0-9_=-]{4,}", "g"));
       }
     }
     const redactSameLen = (s) => (s.length >= 12 ? "REDACTED_" + "X".repeat(s.length - 9) : "X".repeat(s.length));
     let sanitized = 0;
     const scrubFile = (filePath) => {
-      const st = fs.statSync(filePath);
+      let st;
+      try {
+        st = fs.statSync(filePath);
+      } catch {
+        return;
+      }
+      if (!st.isFile() || st.size > 64 * 1024 * 1024) return;
       const buf = fs.readFileSync(filePath);
       let text = buf.toString("latin1");
       let changed = false;
@@ -54,23 +62,29 @@ if command -v node >/dev/null 2>&1; then
         }
       }
       if (changed) {
-        const tmp = `${filePath}.tmp.${process.pid}`;
-        fs.writeFileSync(tmp, Buffer.from(text, "latin1"));
-        fs.chmodSync(tmp, st.mode);
-        fs.renameSync(tmp, filePath);
-        sanitized += 1;
+        try {
+          const tmp = `${filePath}.tmp.${process.pid}`;
+          fs.writeFileSync(tmp, Buffer.from(text, "latin1"));
+          fs.chmodSync(tmp, st.mode);
+          fs.renameSync(tmp, filePath);
+          sanitized += 1;
+        } catch {
+          // Ignora caminhos somente-leitura
+        }
       }
     };
-    const walk = (dir, filterFn) => {
+    const skipCliDirs = new Set(["bin", "builtin", "daemon"]);
+    const walk = (dir, skipSet) => {
       if (!fs.existsSync(dir)) return;
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (skipSet && skipSet.has(entry.name)) continue;
         const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) walk(full, filterFn);
-        else if (entry.isFile() && (!filterFn || filterFn(full))) scrubFile(full);
+        if (entry.isDirectory()) walk(full, null);
+        else if (entry.isFile() && entry.name !== "antigravity-oauth-token") scrubFile(full);
       }
     };
-    walk(path.join(cliDir, "conversations"), (p) => p.endsWith(".pb"));
-    walk(path.join(cliDir, "brain"));
+    walk(cliDir, skipCliDirs);
+    walk(wsBrain, null);
     if (sanitized > 0) {
       console.log(`sessoes sanitizadas (placeholders removidos): ${sanitized} arquivo(s)`);
     }
