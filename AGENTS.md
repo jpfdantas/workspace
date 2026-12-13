@@ -4,7 +4,15 @@ Regras obrigatórias para agentes de IA e desenvolvedores. Para versões exatas 
 
 ---
 
-## 1. Estrutura e Modularidade (Spring Modulith)
+## 1. Fluxo Git e Worktrees
+
+- **Leitura na branch default atualizada**: toda nova thread deve ler diretamente da branch default (`main`) atualizada em relação ao remoto (`origin/main`).
+- **Escrita isolada em worktree**: qualquer alteração de arquivos deve ser feita em uma `git worktree` dedicada com branch própria criada a partir da branch default atualizada — nunca escreva diretamente no working tree da branch default.
+- **Integração exclusiva via PR**: commits diretos e alterações diretas na branch default são proibidos; toda mudança deve passar por Pull Request (PR).
+
+---
+
+## 2. Estrutura e Modularidade (Spring Modulith)
 
 - **Projetos Gradle isolados (sem build raiz)**: cada serviço (`people/`, `contact-points/`) e suíte isolada (`*/performance/`) possui seus próprios `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `config/detekt/detekt.yml`, migrações Flyway, `Containerfile`, Helm charts e coleção Bruno/OpenCollection. Infraestrutura compartilhada reside em `platform/`.
 - **Pacotes flat (máx. 3–4 níveis)**: raízes `jpfdantas.people` e `jpfdantas.contactpoints`.
@@ -12,7 +20,7 @@ Regras obrigatórias para agentes de IA e desenvolvedores. Para versões exatas 
 
 ---
 
-## 2. Stack e Governança de Dependências (Spring-First)
+## 3. Stack e Governança de Dependências (Spring-First)
 
 - **BOMs e Version Catalog**: gerencie dependências pelos BOMs declarados em `gradle/libs.versions.toml` (`spring-boot-dependencies`, `spring-cloud-dependencies`, `spring-modulith-bom`). Nunca declare versão explícita em `build.gradle.kts` para bibliotecas gerenciadas pelos BOMs.
 - **HTTP declarativo**: use **Spring HTTP Interfaces** (`@HttpExchange`, `@GetExchange`, `@PostExchange`, `@DeleteExchange`) sobre `RestClient`. Não use OpenFeign.
@@ -23,7 +31,7 @@ Regras obrigatórias para agentes de IA e desenvolvedores. Para versões exatas 
 
 ---
 
-## 3. Convenções Kotlin e API
+## 4. Convenções Kotlin e API
 
 - **Um tipo de topo por arquivo**: uma única classe, `object` ou `interface` de topo por arquivo `.kt`.
 - **Aninhamento em payloads complexos**: subestruturas de `*Input`, `*Output`, `*Request` e `*Response` devem ser aninhadas dentro da respectiva classe externa.
@@ -35,7 +43,7 @@ Regras obrigatórias para agentes de IA e desenvolvedores. Para versões exatas 
 
 ---
 
-## 4. Privacidade (LGPD), Segurança e Runtime
+## 5. Privacidade (LGPD), Segurança e Runtime
 
 - **Zero PII em logs, outbox e telemetria**: nunca logue CPF, e-mail, telefone ou endereço em texto claro (use mascaramento explícito). Tabelas de Outbox (`event_publication`), `audit` e `journey_telemetry_events` devem persistir apenas identificadores/hashes pseudonimizados e metadados operacionais.
 - **Propagação de anonimização**: a anonimização em `people` (LGPD Art. 18) deve propagar a eliminação/anonimização dos dados do titular para `contact-points`.
@@ -48,6 +56,6 @@ Regras obrigatórias para agentes de IA e desenvolvedores. Para versões exatas 
 
 ---
 
-## 5. Validação
+## 6. Validação
 
 - Antes de concluir alterações de código, execute os alvos pertinentes do `Makefile` (especialmente `make lint` e `make test`).

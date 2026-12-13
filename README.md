@@ -21,7 +21,7 @@ flowchart LR
 
 ## Referências
 
-- [`AGENTS.md`](AGENTS.md) — Regras arquiteturais, convenções Kotlin, segurança e privacidade.
+- [`AGENTS.md`](AGENTS.md) — Fluxo Git (worktrees e PRs), regras arquiteturais, convenções Kotlin, segurança e privacidade.
 - [`Makefile`](Makefile) — Comandos de build, lint, testes, imagens OCI, Bruno API e Gatling (`make help`).
 - [`.smolvm/README.md`](.smolvm/README.md) — Operação e arquitetura de credenciais do sandbox `smolvm`.
 
