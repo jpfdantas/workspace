@@ -6,7 +6,7 @@ COMPOSE_CMD := $(shell command -v podman-compose >/dev/null 2>&1 && echo podman-
 PODMAN_SOCK := $(or $(PODMAN_SOCK),/tmp/podman-$(shell id -u).sock)
 GRADLE := gradle
 
-.PHONY: help podman-socket build test lint format dev dev-down dev-images native-images test-api perf-test perf-ratelimit chaos-latency chaos-clean k8s-up
+.PHONY: help podman-socket build test lint format dev dev-down dev-images native-images test-api perf-test perf-people perf-people-downstream perf-people-ratelimit perf-people-up perf-people-down chaos-latency chaos-clean k8s-up
 
 help: ## Exibe os alvos disponíveis
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -22,8 +22,8 @@ podman-socket: ## Garante socket Podman ativo para Testcontainers/Compose quando
 
 build: ## Compila todos os projetos Gradle
 	$(GRADLE) -p people build -x test
+	$(GRADLE) -p people/performance gatlingClasses
 	$(GRADLE) -p contact-points build -x test
-	$(GRADLE) -p platform/performance build -x test
 
 test: podman-socket ## Executa testes unitários, Modulith verify() e integração
 	@if [ "$(CONTAINER_CLI)" = "podman" ]; then \
@@ -36,13 +36,13 @@ test: podman-socket ## Executa testes unitários, Modulith verify() e integraç�
 
 lint: ## Inner Loop: Ktlint, Detekt 2.0 e Dependency Analysis
 	$(GRADLE) -p people ktlintCheck detekt buildHealth
+	$(GRADLE) -p people/performance ktlintCheck detekt buildHealth
 	$(GRADLE) -p contact-points ktlintCheck detekt buildHealth
-	$(GRADLE) -p platform/performance ktlintCheck detekt buildHealth
 
 format: ## Auto-formata código Kotlin conforme .editorconfig
 	$(GRADLE) -p people ktlintFormat
+	$(GRADLE) -p people/performance ktlintFormat
 	$(GRADLE) -p contact-points ktlintFormat
-	$(GRADLE) -p platform/performance ktlintFormat
 
 dev: ## Sobe stack local (Postgres, Redis, Keycloak, Unleash e serviços)
 	$(COMPOSE_CMD) -f platform/compose.yml up -d
@@ -61,11 +61,23 @@ test-api: ## Executa suíte Bruno / OpenCollection via CLI
 	bru run people/collection -r --env local
 	bru run contact-points/collection -r --env local
 
-perf-test: ## Executa testes de carga Gatling (Kotlin DSL)
-	$(GRADLE) -p platform/performance gatlingRun
+perf-people-up: ## Sobe stack isolada de people com WireMock stub para contact-points
+	$(COMPOSE_CMD) -f platform/compose.yml -f people/performance/compose.isolated.yml up -d postgres redis keycloak unleash unleash-seed contact-points-stub people
 
-perf-ratelimit: ## Executa simulação de estresse do Rate Limiter
-	$(GRADLE) -p platform/performance gatlingRun --simulation jpfdantas.performance.RateLimitSimulation
+perf-people-down: ## Derruba stack isolada de performance de people
+	$(COMPOSE_CMD) -f platform/compose.yml -f people/performance/compose.isolated.yml down
+
+perf-test: ## Executa suíte Gatling de people (Kotlin DSL)
+	$(GRADLE) -p people/performance gatlingRun
+
+perf-people: ## Executa baseline isolada do núcleo de people (sem contact-points)
+	$(GRADLE) -p people/performance gatlingRun --simulation jpfdantas.people.performance.PeopleBaselineSimulation
+
+perf-people-downstream: ## Executa simulação isolada de people contra WireMock stub de contact-points
+	$(GRADLE) -p people/performance gatlingRun --simulation jpfdantas.people.performance.PeopleDownstreamIsolatedSimulation
+
+perf-people-ratelimit: ## Executa simulação de estresse do Rate Limiter de people
+	$(GRADLE) -p people/performance gatlingRun --simulation jpfdantas.people.performance.PeopleRateLimitSimulation
 
 chaos-latency: ## Aplica experimento Chaos Mesh de latência em contact-points
 	kubectl apply -f platform/k8s/chaos/network-delay-contact-points.yaml

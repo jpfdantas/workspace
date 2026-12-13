@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/v1/contact-points/emails"
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "apiVersion": "1.0",
+      "data": {
+        "id": "{{randomValue type='UUID'}}",
+        "personId": "{{jsonPath request.body '$.personId'}}",
+        "status": "ACTIVE"
+      }
+    }
+  }
+}

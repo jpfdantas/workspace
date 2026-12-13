@@ -17,7 +17,6 @@ complexity:
     active: true
     # ADR-010: Parameter Object obrigatório para funções com > 2 argumentos.
     allowedFunctionParameters: 2
-    # Construtores de Spring (@Service, @RestController) e JPA (@Entity) podem receber > 2 dependências/campos.
     allowedConstructorParameters: 8
     ignoreDataClasses: true
     ignoreDefaultParameters: false

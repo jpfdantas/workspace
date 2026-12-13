@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "DELETE",
+    "urlPathPattern": "/v1/contact-points/people/[0-9a-fA-F-]+"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "apiVersion": "1.0",
+      "data": {
+        "personId": "{{request.pathSegments.[3]}}",
+        "anonymizedCount": 2
+      }
+    }
+  }
+}

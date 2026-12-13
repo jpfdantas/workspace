@@ -20,7 +20,9 @@ jobs:
         with:
           gradle-version: "9.9.2"
       - name: Lint & Dependency Analysis
-        run: gradle -p people ktlintCheck detekt buildHealth
+        run: |
+          gradle -p people ktlintCheck detekt buildHealth
+          gradle -p people/performance ktlintCheck detekt buildHealth gatlingClasses
       - name: Run Unit, Modulith & Toxiproxy Integration Tests
         run: gradle -p people test
       - name: GraalVM Native Smoke Compile

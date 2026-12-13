@@ -24,5 +24,3 @@ jobs:
           terraform -chdir=platform/terraform/environments/localstack validate
           terraform -chdir=platform/terraform/environments/aws init -backend=false
           terraform -chdir=platform/terraform/environments/aws validate
-      - name: Compile Gatling Simulations
-        run: gradle -p platform/performance gatlingClasses

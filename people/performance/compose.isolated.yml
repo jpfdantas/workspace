@@ -1,0 +1,23 @@
+services:
+  contact-points-stub:
+    image: docker.io/wiremock/wiremock:3.10.0
+    command:
+      - --port=8080
+      - --disable-request-journal
+      - --global-response-templating
+    volumes:
+      - ./wiremock:/home/wiremock:ro
+    ports:
+      - "8082:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/__admin/health >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  people:
+    depends_on:
+      contact-points-stub:
+        condition: service_healthy
+    environment:
+      CONTACT_POINTS_BASE_URL: http://contact-points-stub:8080
