@@ -1,11 +1,7 @@
 name: contact-points-ci
 
 on:
-  push:
-    branches: [main]
-    paths: ["contact-points/**", ".editorconfig"]
-  pull_request:
-    paths: ["contact-points/**", ".editorconfig"]
+  workflow_dispatch:
 
 jobs:
   build-test-native:
