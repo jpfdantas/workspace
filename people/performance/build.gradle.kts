@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.dependency.analysis)
 }
 
-group = "jpfdantas.performance"
+group = "jpfdantas.people.performance"
 version = "0.1.0-SNAPSHOT"
 
 java {
