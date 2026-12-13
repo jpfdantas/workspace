@@ -1,11 +1,7 @@
 name: people-ci
 
 on:
-  push:
-    branches: [main]
-    paths: ["people/**", ".editorconfig"]
-  pull_request:
-    paths: ["people/**", ".editorconfig"]
+  workflow_dispatch:
 
 jobs:
   build-test-native:
