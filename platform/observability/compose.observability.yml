@@ -5,7 +5,7 @@ services:
     image: docker.io/otel/opentelemetry-collector-contrib:0.120.0
     command: ["--config=/etc/otel-collector-config.yaml"]
     volumes:
-      - ./otel-collector-config.yaml:/etc/otel-collector-config.yaml:ro
+      - ./otel-collector-config.yaml:/etc/otel-collector-config.yaml:ro,Z
     ports:
       - "4317:4317"
       - "4318:4318"
@@ -15,7 +15,7 @@ services:
     image: docker.io/grafana/tempo:2.7.1
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
-      - ./tempo.yaml:/etc/tempo.yaml:ro
+      - ./tempo.yaml:/etc/tempo.yaml:ro,Z
     ports:
       - "3200:3200"
 
@@ -23,7 +23,7 @@ services:
     image: docker.io/grafana/loki:3.4.2
     command: ["-config.file=/etc/loki/local-config.yaml"]
     volumes:
-      - ./loki.yaml:/etc/loki/local-config.yaml:ro
+      - ./loki.yaml:/etc/loki/local-config.yaml:ro,Z
     ports:
       - "3100:3100"
 
@@ -31,7 +31,7 @@ services:
     image: docker.io/prom/prometheus:v3.2.1
     command: ["--config.file=/etc/prometheus/prometheus.yml"]
     volumes:
-      - ./prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yml:ro,Z
     ports:
       - "9095:9090"
 
@@ -41,8 +41,8 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
     volumes:
-      - ./grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
     ports:
       - "3000:3000"
     depends_on:
