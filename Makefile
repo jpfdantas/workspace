@@ -6,7 +6,7 @@ COMPOSE_CMD := $(shell command -v podman-compose >/dev/null 2>&1 && echo podman-
 PODMAN_SOCK := $(or $(PODMAN_SOCK),/tmp/podman-$(shell id -u).sock)
 GRADLE := gradle
 
-.PHONY: help podman-socket build test lint format dev dev-down dev-images native-images test-api perf-test perf-people perf-people-downstream perf-people-ratelimit perf-people-up perf-people-down chaos-latency chaos-clean k8s-up
+.PHONY: help podman-socket build test lint format dev dev-down dev-images obs-up obs-down native-images test-api perf-test perf-people perf-people-downstream perf-people-ratelimit perf-people-up perf-people-down chaos-latency chaos-clean k8s-up
 
 help: ## Exibe os alvos disponíveis
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -49,6 +49,12 @@ dev: ## Sobe stack local (Postgres, Redis, Keycloak, Unleash e serviços)
 
 dev-down: ## Derruba stack local mantendo dados ou limpando containers
 	$(COMPOSE_CMD) -f platform/compose.yml --profile apps down
+
+obs-up: ## Sobe stack de observabilidade (OTel Collector, Tempo, Loki, Prometheus e Grafana)
+	$(COMPOSE_CMD) -f platform/observability/compose.observability.yml up -d
+
+obs-down: ## Derruba stack de observabilidade
+	$(COMPOSE_CMD) -f platform/observability/compose.observability.yml down
 
 dev-images: ## Gera imagens OCI em camadas rápidas (target dev)
 	$(COMPOSE_CMD) -f platform/compose.yml --profile apps build
